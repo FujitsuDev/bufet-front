@@ -18,31 +18,31 @@ interface ProductCardProps {
 
 export function ProductCard({ product, onPress }: ProductCardProps) {
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.container,
-        pressed && styles.pressed,
-      ]}
-    >
-      <ThemedView style={styles.cardContent}>
-        <Image
-          source={
-            typeof product.image === 'string'
-              ? { uri: product.image }
-              : product.image
-          }
-          style={styles.image}
-          resizeMode="contain"
-        />
-        <ThemedText type="subtitle" style={styles.title} numberOfLines={1}>
-          {product.title}
-        </ThemedText>
-        <ThemedText style={styles.price}>
-          {product.price} руб.
-        </ThemedText>
-      </ThemedView>
-    </Pressable>
+      <Pressable
+          onPress={onPress}
+          style={({ pressed }) => [
+            styles.container,
+            pressed && styles.pressed,
+          ]}
+      >
+        <ThemedView style={styles.cardContent}>
+          <Image
+              source={
+                typeof product.image === 'string'
+                    ? { uri: product.image }
+                    : product.image
+              }
+              style={styles.image}
+              resizeMode="contain"
+          />
+          <ThemedText type="subtitle" style={styles.title} numberOfLines={1}>
+            {product.title}
+          </ThemedText>
+          <ThemedText style={styles.price}>
+            {product.price} руб.
+          </ThemedText>
+        </ThemedView>
+      </Pressable>
   );
 }
 

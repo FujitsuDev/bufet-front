@@ -9,6 +9,9 @@ import { ThemedView } from '@/components/themed-view';
 import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 
+import { TopLayout } from '@/components/top-layout/top-layout';
+
+
 export default function HomeScreen() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -49,6 +52,7 @@ export default function HomeScreen() {
           <FlatList
             data={products}
             keyExtractor={(item) => String(item.id)}
+            ListHeaderComponent={<TopLayout />}
             renderItem={({ item }) => (
               <ProductCard
                 product={item}
