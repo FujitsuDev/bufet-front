@@ -42,6 +42,7 @@ const styles = StyleSheet.create({
         backgroundColor: '#FFFFFF',
         paddingVertical: Spacing.three,
         paddingHorizontal: Spacing.two,
+        width: '100%',
         borderRadius: 16,
         marginBottom: Spacing.two,
         gap: 16,

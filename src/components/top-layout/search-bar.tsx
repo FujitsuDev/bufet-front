@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
@@ -14,20 +15,33 @@ export function SearchBar({
                               onChangeText,
                               placeholder = 'Поиск',
                           }: SearchBarProps) {
+    const triggerHaptic = () => {
+        try {
+            Haptics.selectionAsync();
+        } catch {
+        }
+    };
+
+    const handleClear = () => {
+        triggerHaptic();
+        onChangeText('');
+    };
+
     return (
         <View style={styles.container}>
             <TextInput
                 style={styles.input}
                 value={value}
                 onChangeText={onChangeText}
+                onFocus={triggerHaptic}
                 placeholder={placeholder}
                 placeholderTextColor="#8E8E93"
                 returnKeyType="search"
                 autoCapitalize="none"
-                clearButtonMode="while-editing"
+                clearButtonMode="never"
             />
             {value.length > 0 ? (
-                <TouchableOpacity onPress={() => onChangeText('')} style={styles.clearButton}>
+                <TouchableOpacity onPress={handleClear} style={styles.clearButton}>
                     <Ionicons name="close-circle" size={18} color="#C7C7CC" />
                 </TouchableOpacity>
             ) : (
@@ -44,7 +58,7 @@ const styles = StyleSheet.create({
         backgroundColor: '#F2F2F7',
         borderRadius: 12,
         paddingHorizontal: 16,
-        height: 48,
+        height: 37,
         marginVertical: Spacing.two,
     },
     input: {

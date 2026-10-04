@@ -1,9 +1,12 @@
+import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
+    Platform,
     ScrollView,
     StyleSheet,
     TouchableOpacity,
+    Vibration,
     View,
 } from 'react-native';
 
@@ -43,7 +46,20 @@ export function CategoriesBar({ onSelectCategory }: CategoriesBarProps) {
             .finally(() => setLoading(false));
     }, []);
 
+    const triggerHaptic = () => {
+        try {
+            Haptics.selectionAsync();
+        } catch {
+            if (Platform.OS === 'ios') {
+                Vibration.vibrate([0, 50]);
+            } else {
+                Vibration.vibrate(50);
+            }
+        }
+    };
+
     const handleSelect = (category: Category) => {
+        triggerHaptic();
         setSelectedId(category.id);
         onSelectCategory?.(category.id === 'all' ? null : category);
     };
@@ -108,7 +124,7 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: 'bold',
         color: '#000000',
-        marginBottom: Spacing.one,
+        marginBottom: 20,
     },
     scrollContent: {
         paddingRight: Spacing.two,
@@ -119,7 +135,7 @@ const styles = StyleSheet.create({
         marginRight: 8,
     },
     chip: {
-        paddingVertical: 8,
+        paddingVertical: 5,
         paddingHorizontal: 16,
         borderRadius: 20,
         justifyContent: 'center',
@@ -144,7 +160,7 @@ const styles = StyleSheet.create({
     activeIndicator: {
         marginTop: 6,
         height: 3,
-        width: 24,
+        width: 23,
         backgroundColor: '#FF3B30',
         borderRadius: 2,
     },

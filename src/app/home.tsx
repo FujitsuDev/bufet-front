@@ -46,13 +46,16 @@ export default function HomeScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
+
+        <TopLayout />
+
         {loading ? (
           <ActivityIndicator size="large" style={{ flex: 1 }} />
         ) : (
           <FlatList
             data={products}
             keyExtractor={(item) => String(item.id)}
-            ListHeaderComponent={<TopLayout />}
+
             renderItem={({ item }) => (
               <ProductCard
                 product={item}
@@ -78,7 +81,7 @@ export default function HomeScreen() {
           <BlurView
             intensity={80}
             tint="dark"
-            
+
             style={StyleSheet.absoluteFill}
           />
         )}
