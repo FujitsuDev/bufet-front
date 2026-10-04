@@ -1,19 +1,21 @@
+import * as Haptics from 'expo-haptics'; // по желанию
 import { useEffect, useRef, useState } from 'react';
 import {
-    Animated,
-    Dimensions,
-    Image,
-    Modal,
-    Pressable,
-    StyleSheet,
-    TouchableOpacity,
-    TouchableWithoutFeedback,
+  Animated,
+  Dimensions,
+  Image,
+  Modal,
+  Pressable,
+  StyleSheet,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
 } from 'react-native';
 
 import { Product } from '@/components/product-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useBasket } from '@/context/BasketContext'; // 1. Импортируем хук
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -25,13 +27,15 @@ interface ProductDetailModalProps {
 }
 
 export function ProductDetailModal({
-  product,
-  visible,
-  onClose,
-  onAddToCart,
-}: ProductDetailModalProps) {
+                                     product,
+                                     visible,
+                                     onClose,
+                                     onAddToCart,
+                                   }: ProductDetailModalProps) {
   const [quantity, setQuantity] = useState<number>(1);
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+
+  const { addToBasket } = useBasket(); // 2. Получаем функцию добавления
 
   useEffect(() => {
     if (visible) {
@@ -58,10 +62,22 @@ export function ProductDetailModal({
 
   if (!product) return null;
 
-  const handleIncrement = () => setQuantity((prev) => prev + 1);
-  const handleDecrement = () => setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
+  const handleIncrement = () => {
+    Haptics.selectionAsync();
+    setQuantity((prev) => prev + 1);
+  };
+
+  const handleDecrement = () => {
+    Haptics.selectionAsync();
+    setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
+  };
 
   const handleAdd = () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+    // 3. Сохраняем товар в корзину
+    addToBasket(product, quantity);
+
     if (onAddToCart) {
       onAddToCart(product, quantity);
     }
@@ -69,89 +85,88 @@ export function ProductDetailModal({
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none" // Убираем встроенный вылет оверлея
-      onRequestClose={handleClose}
-    >
-      <TouchableOpacity
-        style={styles.overlay}
-        activeOpacity={1}
-        onPress={handleClose}
+      <Modal
+          visible={visible}
+          transparent
+          animationType="none"
+          onRequestClose={handleClose}
       >
-        <TouchableWithoutFeedback>
-          {/* Анимируем ТОЛЬКО белую шторку */}
-          <Animated.View
-            style={[
-              styles.sheetContainer,
-              { transform: [{ translateY: slideAnim }] },
-            ]}
-          >
-            <ThemedView style={styles.handleBar} />
+        <TouchableOpacity
+            style={styles.overlay}
+            activeOpacity={1}
+            onPress={handleClose}
+        >
+          <TouchableWithoutFeedback>
+            <Animated.View
+                style={[
+                  styles.sheetContainer,
+                  { transform: [{ translateY: slideAnim }] },
+                ]}
+            >
+              <ThemedView style={styles.handleBar} />
 
-            <Image
-              source={
-                typeof product.image === 'string'
-                  ? { uri: product.image }
-                  : product.image
-              }
-              style={styles.image}
-              resizeMode="contain"
-            />
+              <Image
+                  source={
+                    typeof product.image === 'string'
+                        ? { uri: product.image }
+                        : product.image
+                  }
+                  style={styles.image}
+                  resizeMode="contain"
+              />
 
-            <ThemedText type="title" style={styles.title}>
-              {product.title}
-            </ThemedText>
-
-            <ThemedView style={styles.priceRow}>
-              <ThemedText type="subtitle" style={styles.price}>
-                {product.price} руб.
+              <ThemedText type="title" style={styles.title}>
+                {product.title}
               </ThemedText>
 
-              <ThemedView style={styles.counter}>
-                <TouchableOpacity
-                  style={styles.counterBtn}
-                  onPress={handleDecrement}
-                >
-                  <ThemedText style={styles.counterBtnText}>−</ThemedText>
-                </TouchableOpacity>
-
-                <ThemedText type="subtitle" style={styles.quantityText}>
-                  {quantity}
+              <ThemedView style={styles.priceRow}>
+                <ThemedText type="subtitle" style={styles.price}>
+                  {product.price} руб.
                 </ThemedText>
 
-                <TouchableOpacity
-                  style={[styles.counterBtn, styles.incrementBtn]}
-                  onPress={handleIncrement}
-                >
-                  <ThemedText style={styles.incrementBtnText}>+</ThemedText>
-                </TouchableOpacity>
-              </ThemedView>
-            </ThemedView>
+                <ThemedView style={styles.counter}>
+                  <TouchableOpacity
+                      style={styles.counterBtn}
+                      onPress={handleDecrement}
+                  >
+                    <ThemedText style={styles.counterBtnText}>−</ThemedText>
+                  </TouchableOpacity>
 
-            <Pressable
-              style={({ pressed }) => [
-                styles.addButton,
-                pressed && styles.buttonPressed,
-              ]}
-              onPress={handleAdd}
-            >
-              <ThemedText style={styles.addButtonText}>
-                Добавить в корзину
-              </ThemedText>
-            </Pressable>
-          </Animated.View>
-        </TouchableWithoutFeedback>
-      </TouchableOpacity>
-    </Modal>
+                  <ThemedText type="subtitle" style={styles.quantityText}>
+                    {quantity}
+                  </ThemedText>
+
+                  <TouchableOpacity
+                      style={[styles.counterBtn, styles.incrementBtn]}
+                      onPress={handleIncrement}
+                  >
+                    <ThemedText style={styles.incrementBtnText}>+</ThemedText>
+                  </TouchableOpacity>
+                </ThemedView>
+              </ThemedView>
+
+              <Pressable
+                  style={({ pressed }) => [
+                    styles.addButton,
+                    pressed && styles.buttonPressed,
+                  ]}
+                  onPress={handleAdd}
+              >
+                <ThemedText style={styles.addButtonText}>
+                  Добавить в корзину
+                </ThemedText>
+              </Pressable>
+            </Animated.View>
+          </TouchableWithoutFeedback>
+        </TouchableOpacity>
+      </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.25)', // Мягкая прозрачная подложка
+    backgroundColor: 'rgba(0, 0, 0, 0.25)',
     justifyContent: 'flex-end',
   },
   sheetContainer: {

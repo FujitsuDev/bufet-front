@@ -1,81 +1,142 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Feather, Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import React from 'react';
+import {
+  Image,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset } from '@/constants/theme';
+import { useBasket } from '@/context/BasketContext';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+export default function BasketScreen() {
+  const { items, updateQuantity, removeFromBasket, totalAmount } = useBasket();
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+      <SafeAreaView style={styles.container}>
+        <View style={styles.content}>
+          <ScrollView contentContainerStyle={styles.scrollContent}>
+            <Text style={styles.headerTitle}>Корзина:</Text>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <ThemedText type="title" style={styles.title}>
-            корзина
-          </ThemedText>
-        </ThemedView>
+            {items.length === 0 ? (
+                <Text style={styles.emptyText}>Корзина пуста</Text>
+            ) : (
+                items.map((item) => (
+                    <View key={item.id} style={styles.card}>
+                      <TouchableOpacity
+                          style={styles.removeButton}
+                          onPress={() => {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                            removeFromBasket(item.id);
+                          }}
+                      >
+                        <Ionicons name="close" size={18} color="#C7C7CC" />
+                      </TouchableOpacity>
 
-        {Platform.OS === 'web' && <WebBadge />}
+                      <Image
+                          source={
+                            typeof item.image === 'string'
+                                ? { uri: item.image }
+                                : item.image
+                          }
+                          style={styles.image}
+                      />
+
+                      <View style={styles.infoContainer}>
+                        <Text style={styles.title}>{item.title}</Text>
+                        <View style={styles.bottomRow}>
+                          <View style={styles.counterRow}>
+                            <TouchableOpacity
+                                onPress={() => {
+                                  Haptics.selectionAsync();
+                                  updateQuantity(item.id, -1);
+                                }}
+                            >
+                              <Feather name="minus-circle" size={22} color="#FF6542" />
+                            </TouchableOpacity>
+                            <Text style={styles.quantityText}>{item.quantity}</Text>
+                            <TouchableOpacity
+                                onPress={() => {
+                                  Haptics.selectionAsync();
+                                  updateQuantity(item.id, 1);
+                                }}
+                            >
+                              <Feather name="plus-circle" size={22} color="#FF6542" />
+                            </TouchableOpacity>
+                          </View>
+                          <Text style={styles.price}>{item.price * item.quantity} руб.</Text>
+                        </View>
+                      </View>
+                    </View>
+                ))
+            )}
+          </ScrollView>
+
+          {items.length > 0 && (
+              <View style={styles.footer}>
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>Сумма:</Text>
+                  <Text style={styles.totalAmount}>{totalAmount} руб.</Text>
+                </View>
+
+                <TouchableOpacity
+                    style={styles.orderButton}
+                    onPress={() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)}
+                >
+                  <Text style={styles.orderButtonText}>Заказать</Text>
+                </TouchableOpacity>
+              </View>
+          )}
+        </View>
       </SafeAreaView>
-    </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
+  container: { flex: 1, backgroundColor: '#FAFAFA' },
+  content: { flex: 1 },
+  scrollContent: { padding: 20 },
+  headerTitle: { fontSize: 22, fontWeight: '300', marginBottom: 20, marginTop: 40 },
+  emptyText: { textAlign: 'center', color: '#8E8E93', marginTop: 40 },
+  card: {
     flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
+    backgroundColor: '#FFF',
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 16,
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    position: 'relative',
   },
-  heroSection: {
-    alignItems: 'center',
+  removeButton: { position: 'absolute', top: 12, right: 12, zIndex: 1 },
+  image: { width: 70, height: 70, borderRadius: 35, marginRight: 16 },
+  infoContainer: { flex: 1 },
+  title: { fontSize: 16, fontWeight: 'medium', marginBottom: 12 },
+  bottomRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  counterRow: { flexDirection: 'row', alignItems: 'center' },
+  quantityText: { fontSize: 16, marginHorizontal: 8 },
+  price: { fontSize: 16, fontWeight: 'bold' },
+  footer: {
+    padding: 20,
+    paddingBottom: BottomTabInset + 10, // Отступ снизу, чтобы кнопка поднималась над нижним таббаром
+    borderTopWidth: 1,
+    borderColor: '#EFEFEF',
+    borderStyle: 'dashed',
+    backgroundColor: '#FAFAFA',
+  },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
+  totalLabel: { fontSize: 20, fontWeight: 'bold' },
+  totalAmount: { fontSize: 22, fontWeight: 'bold', color: '#FF4141' },
+  orderButton: {
+    backgroundColor: '#FF4141',
+    borderRadius: 16,
+    height: 54,
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-    
+    alignItems: 'center',
   },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  orderButtonText: { color: '#FFF', fontSize: 18, fontWeight: 'bold' },
 });
