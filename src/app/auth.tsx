@@ -1,3 +1,4 @@
+import { FontAwesome5 } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -24,6 +25,13 @@ export default function AuthScreen() {
     router.replace('/(tabs)/home');
   };
 
+  // TODO: здесь будет настоящий вход через VK ID (нужен client_id из id.vk.com).
+  // Пока это заглушка — ведёт себя так же, как обычный вход.
+  const handleVkLogin = () => {
+    authLogin();
+    router.replace('/(tabs)/home');
+  };
+
   return (
     <ImageBackground
       source={require('@/assets/bufet/auth-background.png')}
@@ -35,15 +43,6 @@ export default function AuthScreen() {
         style={styles.container}
       >
         <View style={styles.formContainer}>
-          <View style={styles.logoContainer}>
-            <Text style={styles.logoText}>PROLAPS-B</Text>
-            <Text style={styles.subtitle}>
-              Программно-расчётный{'\n'}
-              оперативно-логистический{'\n'}
-              буфетный комплекс
-            </Text>
-          </View>
-
           <Text style={styles.title}>Вход</Text>
 
           <TextInput
@@ -66,7 +65,18 @@ export default function AuthScreen() {
           />
 
           <TouchableOpacity style={styles.button} onPress={handleLogin}>
-            <Text style={styles.buttonText}>Войти через вк</Text>
+            <Text style={styles.buttonText}>Войти</Text>
+          </TouchableOpacity>
+
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>или</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          <TouchableOpacity style={styles.vkButton} onPress={handleVkLogin}>
+            <FontAwesome5 name="vk" brand size={22} color="#FFF" />
+            <Text style={styles.buttonText}>Войти через VK ID</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -98,23 +108,6 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 8,
   },
-  logoContainer: {
-    alignItems: 'center',
-    marginBottom: 32,
-  },
-  logoText: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#FF4141',
-    letterSpacing: 2,
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 11,
-    color: '#666',
-    textAlign: 'center',
-    lineHeight: 14,
-  },
   title: {
     fontSize: 28,
     fontWeight: 'bold',
@@ -125,17 +118,43 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: '#F5F5F5',
     borderRadius: 12,
-    padding: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     fontSize: 16,
-    marginBottom: 16,
+    marginBottom: 12,
     color: '#000',
   },
   button: {
-    backgroundColor: '#4A9EFF',
+    backgroundColor: '#FF4141',
     borderRadius: 12,
-    padding: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     alignItems: 'center',
-    marginTop: 8,
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 12,
+  },
+  dividerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: '#C7C7CC',
+  },
+  dividerText: {
+    marginHorizontal: 12,
+    color: '#999',
+    fontSize: 13,
+  },
+  vkButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    backgroundColor: '#0077FF',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
   },
   buttonText: {
     color: '#FFF',

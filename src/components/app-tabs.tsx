@@ -37,10 +37,14 @@ export default function AppTabs() {
             left: 0,
             right: 0,
             shadowColor: '#000',
-            shadowOffset: { width: 0, height: -4 },
-            shadowOpacity: 0.12,
+            shadowOffset: { width: 0, height: -2 },
+            shadowOpacity: 0.14,
             shadowRadius: 8,
-            elevation: 10, // Тень на Android
+            // На Android тень строится по фону и скруглению этой обёртки
+            backgroundColor: colors.menuBar,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            elevation: 20, // Тень на Android
           }}
         >
           {/* Внутренняя обёртка отвечает за СКРУГЛЕНИЕ и ФОН */}

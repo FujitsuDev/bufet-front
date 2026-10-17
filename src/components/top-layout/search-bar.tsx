@@ -30,7 +30,7 @@ export function SearchBar({
     return (
         <View style={styles.container}>
             <TextInput
-                style={styles.input}
+                style={[styles.input, value.length === 0 && styles.inputPlaceholder]}
                 value={value}
                 onChangeText={onChangeText}
                 onFocus={triggerHaptic}
@@ -66,6 +66,10 @@ const styles = StyleSheet.create({
         fontSize: 16,
         color: '#000000',
         paddingVertical: 0,
+    },
+    // Применяется, пока поле пустое, то есть жирным становится только надпись "Поиск"
+    inputPlaceholder: {
+        fontWeight: '500',
     },
     searchIcon: {
         marginLeft: 8,

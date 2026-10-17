@@ -182,6 +182,7 @@ const styles = StyleSheet.create({
     },
     icon: {
         marginLeft: 6,
+        marginRight: 5, // примерно ширина одного пробела при шрифте 18
     },
     modalOverlay: {
         flex: 1,

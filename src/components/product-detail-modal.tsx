@@ -5,10 +5,11 @@ import {
   Dimensions,
   Image,
   Modal,
+  PanResponder,
   Pressable,
   StyleSheet,
   TouchableOpacity,
-  TouchableWithoutFeedback,
+  View,
 } from 'react-native';
 
 import { Product } from '@/components/product-card';
@@ -60,6 +61,41 @@ export function ProductDetailModal({
     });
   };
 
+  // PanResponder создаётся один раз, поэтому, чтобы он не "застрял" на старой
+  // версии handleClose, храним актуальную версию в ref.
+  const handleCloseRef = useRef(handleClose);
+  handleCloseRef.current = handleClose;
+
+  const springBack = () => {
+    Animated.spring(slideAnim, {
+      toValue: 0,
+      useNativeDriver: true,
+      bounciness: 4,
+    }).start();
+  };
+
+  const panResponder = useRef(
+      PanResponder.create({
+        // Жест привязан только к верхней зоне (ручке), поэтому забираем его сразу
+        // при касании. Кнопки ниже это не затрагивает.
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderMove: (_, g) => {
+          // Вверх шторку не тянем, только вниз
+          slideAnim.setValue(Math.max(0, g.dy));
+        },
+        onPanResponderRelease: (_, g) => {
+          // Закрываем, если оттянули достаточно далеко или смахнули быстро
+          if (g.dy > 120 || g.vy > 0.8) {
+            handleCloseRef.current();
+          } else {
+            springBack();
+          }
+        },
+        onPanResponderTerminate: springBack,
+      })
+  ).current;
+
   if (!product) return null;
 
   const handleIncrement = () => {
@@ -91,19 +127,19 @@ export function ProductDetailModal({
           animationType="none"
           onRequestClose={handleClose}
       >
-        <TouchableOpacity
-            style={styles.overlay}
-            activeOpacity={1}
-            onPress={handleClose}
-        >
-          <TouchableWithoutFeedback>
+        <View style={styles.overlay}>
+          {/* Затемнённый фон: тап по нему закрывает шторку */}
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
             <Animated.View
                 style={[
                   styles.sheetContainer,
                   { transform: [{ translateY: slideAnim }] },
                 ]}
             >
-              <ThemedView style={styles.handleBar} />
+              {/* Зона захвата: за неё тянем шторку вниз. Выше самой полоски, чтобы удобно попадать пальцем */}
+              <View {...panResponder.panHandlers} style={styles.dragArea}>
+                <ThemedView style={styles.handleBar} />
+              </View>
 
               <Image
                   source={
@@ -157,8 +193,7 @@ export function ProductDetailModal({
                 </ThemedText>
               </Pressable>
             </Animated.View>
-          </TouchableWithoutFeedback>
-        </TouchableOpacity>
+        </View>
       </Modal>
   );
 }
@@ -179,16 +214,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
   },
+  dragArea: {
+    alignSelf: 'stretch',
+    // растягиваем на всю ширину шторки (компенсируем её боковые отступы)
+    marginHorizontal: -Spacing.three,
+    height: 40,
+    marginTop: -Spacing.two,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   handleBar: {
     width: 40,
     height: 4,
     backgroundColor: '#E0E0E0',
     borderRadius: 2,
-    marginBottom: Spacing.three,
   },
   image: {
-    width: 220,
-    height: 180,
+    width: '100%',
+    height: SCREEN_HEIGHT * 0.4,
     marginBottom: Spacing.three,
   },
   title: {

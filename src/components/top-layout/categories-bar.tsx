@@ -9,6 +9,12 @@ import {
     Vibration,
     View,
 } from 'react-native';
+import Animated, {
+    interpolateColor,
+    useAnimatedStyle,
+    useSharedValue,
+    withTiming,
+} from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -23,6 +29,47 @@ interface CategoriesBarProps {
 }
 
 const ALL_CATEGORY: Category = { id: 'all', name: 'Все' };
+
+interface CategoryChipProps {
+    name: string;
+    isSelected: boolean;
+    onPress: () => void;
+}
+
+// Одна вкладка. Хранит "прогресс" выбора (0 = не выбрана, 1 = выбрана)
+// и плавно меняет его, а цвета и индикатор вычисляются из этого прогресса.
+function CategoryChip({ name, isSelected, onPress }: CategoryChipProps) {
+    const progress = useSharedValue(isSelected ? 1 : 0);
+
+    useEffect(() => {
+        progress.value = withTiming(isSelected ? 1 : 0, { duration: 250 });
+    }, [isSelected, progress]);
+
+    const chipStyle = useAnimatedStyle(() => ({
+        backgroundColor: interpolateColor(progress.value, [0, 1], ['#F2F2F7', '#000000']),
+    }));
+
+    const textStyle = useAnimatedStyle(() => ({
+        color: interpolateColor(progress.value, [0, 1], ['#000000', '#FFFFFF']),
+    }));
+
+    const indicatorStyle = useAnimatedStyle(() => ({
+        opacity: progress.value,
+        transform: [{ scaleX: progress.value }],
+    }));
+
+    return (
+        <View style={styles.itemWrapper}>
+            <TouchableOpacity activeOpacity={0.8} onPress={onPress}>
+                <Animated.View style={[styles.chip, chipStyle]}>
+                    <Animated.Text style={[styles.chipText, textStyle]}>{name}</Animated.Text>
+                </Animated.View>
+            </TouchableOpacity>
+
+            <Animated.View style={[styles.activeIndicator, indicatorStyle]} />
+        </View>
+    );
+}
 
 export function CategoriesBar({ onSelectCategory }: CategoriesBarProps) {
     const [categories, setCategories] = useState<Category[]>([]);
@@ -80,32 +127,14 @@ export function CategoriesBar({ onSelectCategory }: CategoriesBarProps) {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
             >
-                {categories.map((item) => {
-                    const isSelected = selectedId === item.id;
-                    return (
-                        <View key={item.id} style={styles.itemWrapper}>
-                            <TouchableOpacity
-                                style={[
-                                    styles.chip,
-                                    isSelected ? styles.chipSelected : styles.chipUnselected,
-                                ]}
-                                activeOpacity={0.8}
-                                onPress={() => handleSelect(item)}
-                            >
-                                <ThemedText
-                                    style={[
-                                        styles.chipText,
-                                        isSelected ? styles.chipTextSelected : styles.chipTextUnselected,
-                                    ]}
-                                >
-                                    {item.name}
-                                </ThemedText>
-                            </TouchableOpacity>
-
-                            {isSelected && <View style={styles.activeIndicator} />}
-                        </View>
-                    );
-                })}
+                {categories.map((item) => (
+                    <CategoryChip
+                        key={item.id}
+                        name={item.name}
+                        isSelected={selectedId === item.id}
+                        onPress={() => handleSelect(item)}
+                    />
+                ))}
             </ScrollView>
         </View>
     );
@@ -135,27 +164,15 @@ const styles = StyleSheet.create({
         marginRight: 8,
     },
     chip: {
-        paddingVertical: 5,
+        paddingVertical: 7,
         paddingHorizontal: 16,
         borderRadius: 20,
         justifyContent: 'center',
         alignItems: 'center',
     },
-    chipSelected: {
-        backgroundColor: '#000000',
-    },
-    chipUnselected: {
-        backgroundColor: '#F2F2F7',
-    },
     chipText: {
         fontSize: 14,
         fontWeight: '600',
-    },
-    chipTextSelected: {
-        color: '#FFFFFF',
-    },
-    chipTextUnselected: {
-        color: '#000000',
     },
     activeIndicator: {
         marginTop: 6,
