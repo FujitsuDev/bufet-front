@@ -93,7 +93,6 @@ export default function AppTabs() {
       <Tabs.Screen name="basket" />
       <Tabs.Screen name="orders" />
       <Tabs.Screen name="profile" />
-      <Tabs.Screen name="explore" options={{ href: null }} />
     </Tabs>
   );
 }

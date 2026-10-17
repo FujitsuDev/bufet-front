@@ -1,22 +1,20 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
+import { Stack } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { AuthProvider } from '@/context/AuthContext';
 import { BasketProvider } from '@/context/BasketContext';
 
-SplashScreen.preventAutoHideAsync();
+export default function RootLayout() {
+  const colorScheme = useColorScheme();
 
-export default function TabLayout() {
-    const colorScheme = useColorScheme();
-
-    return (
-        <BasketProvider>
-            <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-                <AnimatedSplashOverlay />
-                <AppTabs />
-            </ThemeProvider>
-        </BasketProvider>
-    );
+  return (
+    <AuthProvider>
+      <BasketProvider>
+        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+          <Stack screenOptions={{ headerShown: false }} />
+        </ThemeProvider>
+      </BasketProvider>
+    </AuthProvider>
+  );
 }
