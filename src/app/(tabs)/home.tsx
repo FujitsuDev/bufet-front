@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { getMenuItems } from '@/api/menu';
 import { Product, ProductCard } from '@/components/product-card';
 import { ProductDetailModal } from '@/components/product-detail-modal';
 import { ThemedView } from '@/components/themed-view';
@@ -19,8 +20,7 @@ export default function HomeScreen() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const fetchProducts = () => {
-    fetch('https://e215102f72d7b594.mokky.dev/menu-items')
-      .then((res) => res.json())
+    getMenuItems()
       .then((data) => {
         setProducts(data);
       })

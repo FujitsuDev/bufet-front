@@ -16,6 +16,7 @@ import Animated, {
     withTiming,
 } from 'react-native-reanimated';
 
+import { getCategories } from '@/api/categories';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 
@@ -77,9 +78,8 @@ export function CategoriesBar({ onSelectCategory }: CategoriesBarProps) {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetch('https://e215102f72d7b594.mokky.dev/categories')
-            .then((res) => res.json())
-            .then((data: Category[]) => {
+        getCategories()
+            .then((data) => {
                 if (Array.isArray(data)) {
                     setCategories([ALL_CATEGORY, ...data]);
                 } else {

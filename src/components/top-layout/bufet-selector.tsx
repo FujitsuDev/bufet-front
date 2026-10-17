@@ -10,6 +10,7 @@ import {
     View,
 } from 'react-native';
 
+import { getBufets } from '@/api/bufets';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -34,14 +35,8 @@ export function BufetSelector({ onSelectBufet }: BufetSelectorProps) {
         setLoading(true);
         setError(null);
 
-        fetch('https://e215102f72d7b594.mokky.dev/cafeteria-list')
-            .then((res) => {
-                if (!res.ok) {
-                    throw new Error('Ошибка сети');
-                }
-                return res.json();
-            })
-            .then((data: Bufet[]) => {
+        getBufets()
+            .then((data) => {
                 if (Array.isArray(data) && data.length > 0) {
                     setBufets(data);
                     setSelectedBufet(data[0]);
