@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getMenuItems } from '@/api/menu';
+import { getMenuPositions } from '@/api/menu';
 import { Product, ProductCard } from '@/components/product-card';
 import { ProductDetailModal } from '@/components/product-detail-modal';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
+import { Bufet } from '@/components/top-layout/bufet-selector';
+import { Category } from '@/components/top-layout/categories-bar';
 import { TopLayout } from '@/components/top-layout/top-layout';
+import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 
 
 export default function HomeScreen() {
@@ -19,34 +20,55 @@ export default function HomeScreen() {
 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  const fetchProducts = () => {
-    getMenuItems()
+  const [bufetId, setBufetId] = useState<Bufet['id'] | null>(null);
+  const [categoryId, setCategoryId] = useState<Category['id'] | undefined>(undefined);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 400);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    if (bufetId === null) return;
+
+    let cancelled = false;
+
+    getMenuPositions(bufetId, { query: debouncedSearch, categoryId })
       .then((data) => {
-        setProducts(data);
+        if (!cancelled) setProducts(data);
       })
       .catch((error) => {
         console.error('Ошибка загрузки:', error);
       })
       .finally(() => {
-        setLoading(false);
-        setRefreshing(false);
+        if (!cancelled) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       });
-  };
 
-  useEffect(() => {
-    fetchProducts();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [bufetId, categoryId, debouncedSearch, reloadKey]);
 
   const onRefresh = () => {
     setRefreshing(true);
-    fetchProducts();
+    setReloadKey((key) => key + 1);
   };
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
 
-        <TopLayout />
+        <TopLayout
+          onSelectBufet={(bufet) => setBufetId(bufet.id)}
+          onSelectCategory={(category) => setCategoryId(category?.id)}
+          onSearchChange={setSearch}
+        />
 
         {loading ? (
           <ActivityIndicator size="large" style={{ flex: 1 }} />
