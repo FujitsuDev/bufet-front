@@ -157,7 +157,7 @@ export function ProductDetailModal({
 
               <ThemedView style={styles.priceRow}>
                 <ThemedText type="subtitle" style={styles.price}>
-                  {product.price} руб.
+                  {product.price * quantity} руб.
                 </ThemedText>
 
                 <ThemedView style={styles.counter}>
@@ -247,6 +247,7 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingHorizontal: Spacing.two,
     marginBottom: Spacing.four,
+    backgroundColor: 'transparent',
   },
   price: {
     fontSize: 20,
@@ -256,6 +257,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
+    backgroundColor: 'transparent',
   },
   counterBtn: {
     width: 32,

@@ -45,7 +45,7 @@ export function SearchBar({
                     <Ionicons name="close-circle" size={18} color="#C7C7CC" />
                 </TouchableOpacity>
             ) : (
-                <Ionicons name="search-outline" size={20} color="#8E8E93" style={styles.searchIcon} />
+                <Ionicons name="search" size={20} color="#8E8E93" style={styles.searchIcon} />
             )}
         </View>
     );
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
         backgroundColor: '#F2F2F7',
         borderRadius: 12,
         paddingHorizontal: 16,
-        height: 37,
+        height: 41,
         marginVertical: Spacing.two,
     },
     input: {

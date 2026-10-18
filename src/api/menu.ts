@@ -5,7 +5,7 @@ import type { Page } from './types';
 
 interface MenuPositionCardDto {
   id: number;
-  product: { id: number; name: string; pictureUrl: string | null };
+  product: { id: number; name: string; description?: string | null; pictureUrl: string | null };
   availableCount: number;
   price: number;
 }
@@ -34,6 +34,7 @@ export async function getMenuPositions(
   return page.content.map((position) => ({
     id: position.id,
     title: position.product.name,
+    description: position.product.description ?? undefined,
     price: position.price,
     image: position.product.pictureUrl,
   }));

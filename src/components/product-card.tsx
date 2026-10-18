@@ -7,6 +7,7 @@ import { Spacing } from '@/constants/theme';
 export interface Product {
   id: string | number;
   title: string;
+  description?: string;
   price: number;
   image: any;
 }
@@ -35,9 +36,14 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
               style={styles.image}
               resizeMode="contain"
           />
-          <ThemedText type="subtitle" style={styles.title} numberOfLines={1}>
+          <ThemedText type="subtitle" style={styles.title} numberOfLines={2}>
             {product.title}
           </ThemedText>
+          {!!product.description && (
+            <ThemedText style={styles.description} numberOfLines={2}>
+              {product.description}
+            </ThemedText>
+          )}
           <ThemedText style={styles.price}>
             {product.price} руб.
           </ThemedText>
@@ -49,27 +55,38 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    margin: Spacing.one,
+    maxWidth: '49%',
+    margin: 3,
   },
   pressed: {
     opacity: 0.8,
   },
   cardContent: {
     padding: Spacing.three,
-    borderRadius: Spacing.four,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'white'
   },
   image: {
-    width: 120,
-    height: 120,
+    width: '100%',
+    aspectRatio: 1,
     marginBottom: Spacing.two,
   },
   title: {
     fontSize: 16,
+    lineHeight: 20,
+    height: 40,
+    textAlignVertical: 'center',
     textAlign: 'center',
     marginBottom: Spacing.half,
+  },
+  description: {
+    fontSize: 12,
+    lineHeight: 16,
+    opacity: 0.6,
+    textAlign: 'center',
+    marginBottom: Spacing.one,
   },
   price: {
     fontSize: 14,

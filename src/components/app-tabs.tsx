@@ -3,11 +3,11 @@ import { Image, Pressable, View, useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
-const DEFAULT_ICON_SIZE = 26;
+const DEFAULT_ICON_SIZE = 24;
 
 const icons: Record<string, { source: any; size?: number }> = {
   home: { source: require('@/assets/bufet/home-icon.png') },
-  basket: { source: require('@/assets/bufet/basket-icon.png'), size: 34 },
+  basket: { source: require('@/assets/bufet/basket-icon.png'), size: 32 },
   orders: { source: require('@/assets/bufet/orders-icon.png') },
   profile: { source: require('@/assets/bufet/profile-icon.png') },
 };
@@ -51,8 +51,9 @@ export default function AppTabs() {
           <View
             style={{
               flexDirection: 'row',
-              height: 80,
+              height: 74,
               width: '100%',
+              paddingHorizontal: 6,
               backgroundColor: colors.menuBar,
               alignItems: 'center',
               borderTopLeftRadius: 24,
@@ -77,6 +78,7 @@ export default function AppTabs() {
                     android_ripple={{ color: 'transparent' }}
                     style={{
                       flex: 1,
+                      paddingBottom: 8,
                       justifyContent: 'center',
                       alignItems: 'center',
                     }}

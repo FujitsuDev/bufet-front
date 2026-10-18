@@ -62,14 +62,13 @@ export default function HomeScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
+      <TopLayout
+        onSelectBufet={(bufet) => setBufetId(bufet.id)}
+        onSelectCategory={(category) => setCategoryId(category?.id)}
+        onSearchChange={setSearch}
+      />
 
-        <TopLayout
-          onSelectBufet={(bufet) => setBufetId(bufet.id)}
-          onSelectCategory={(category) => setCategoryId(category?.id)}
-          onSearchChange={setSearch}
-        />
-
+      <SafeAreaView edges={['left', 'right']} style={styles.safeArea}>
         {loading ? (
           <ActivityIndicator size="large" style={{ flex: 1 }} />
         ) : (
@@ -96,26 +95,25 @@ export default function HomeScreen() {
             }
           />
         )}
-
-        {/* Размытие и затемнение основного экрана */}
-        {selectedProduct && (
-          <BlurView
-            intensity={80}
-            tint="dark"
-
-            style={StyleSheet.absoluteFill}
-          />
-        )}
-
-        <ProductDetailModal
-          product={selectedProduct}
-          visible={!!selectedProduct}
-          onClose={() => setSelectedProduct(null)}
-          onAddToCart={(product, quantity) => {
-            console.log(`Добавлено в корзину: ${product.title}, кол-во: ${quantity}`);
-          }}
-        />
       </SafeAreaView>
+
+      {selectedProduct && (
+        <BlurView
+          intensity={80}
+          tint="dark"
+
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+
+      <ProductDetailModal
+        product={selectedProduct}
+        visible={!!selectedProduct}
+        onClose={() => setSelectedProduct(null)}
+        onAddToCart={(product, quantity) => {
+          console.log(`Добавлено в корзину: ${product.title}, кол-во: ${quantity}`);
+        }}
+      />
     </ThemedView>
   );
 }
