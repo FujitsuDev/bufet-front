@@ -13,7 +13,7 @@ import {
 import { getBufets } from '@/api/bufets';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Shadows, Spacing } from '@/constants/theme';
 
 export interface Bufet {
     id: number | string;
@@ -191,11 +191,7 @@ const styles = StyleSheet.create({
         borderRadius: 20,
         padding: Spacing.three,
         backgroundColor: '#FFFFFF',
-        elevation: 5,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.25,
-        shadowRadius: 4,
+        ...Shadows.popover,
     },
     modalTitle: {
         fontSize: 16,

@@ -65,3 +65,15 @@ export const Spacing = {
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+
+
+export const CafeteriaTitle = { fontSize: 20, lineHeight: 26, color: '#000' } as const;
+
+export const TabCardInsets = { paddingLeft: 13, paddingRight: 18 } as const;
+
+export const Shadows = {
+  card: { boxShadow: '0 5px 24px 1px rgba(0, 0, 0, 0.035)' },
+  header: { boxShadow: '0 5px 22px 1px rgba(0, 0, 0, 0.045)' },
+  navigation: { boxShadow: '0 -5px 25px 1px rgba(0, 0, 0, 0.055)' },
+  popover: { boxShadow: '0 6px 26px 2px rgba(0, 0, 0, 0.075)' },
+} as const;

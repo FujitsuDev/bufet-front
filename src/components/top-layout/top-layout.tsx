@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Spacing } from '@/constants/theme';
+import { Shadows, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { Bufet, BufetSelector } from './bufet-selector';
@@ -50,11 +50,7 @@ const styles = StyleSheet.create({
         width: '100%',
         borderBottomLeftRadius: 24,
         borderBottomRightRadius: 24,
-        shadowColor: Platform.select({ android: '#9A9A9A', default: '#000' }),
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.06,
-        shadowRadius: 8,
-        elevation: 3,
+        ...Shadows.header,
         marginBottom: Spacing.two,
     },
     content: {

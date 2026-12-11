@@ -5,7 +5,11 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 
 export interface Product {
-  id: string | number;
+  id: number;
+  productId: number;
+  cafeteriaId: number | string;
+  cafeteriaName?: string;
+  availableCount: number;
   title: string;
   description?: string;
   price: number;
@@ -90,6 +94,7 @@ const styles = StyleSheet.create({
   },
   price: {
     fontSize: 14,
+    fontWeight: '700',
     opacity: 0.7,
     textAlign: 'center',
   },

@@ -4,16 +4,17 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
     this.name = 'ApiError';
   }
 }
 
-type QueryValue = string | number | boolean | Array<string | number> | null | undefined;
+type QueryValue = string | number | boolean | (string | number)[] | null | undefined;
 export type QueryParams = Record<string, QueryValue>;
 
-function buildQuery(params?: QueryParams): string {
+export function buildQuery(params?: QueryParams): string {
   if (!params) return '';
 
   const parts: string[] = [];
@@ -29,7 +30,7 @@ function buildQuery(params?: QueryParams): string {
   return parts.length > 0 ? `?${parts.join('&')}` : '';
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: {
@@ -39,10 +40,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
-    throw new ApiError(res.status, `Ошибка сервера: ${res.status}`);
+    const problem = await res.json().catch(() => null);
+    throw new ApiError(res.status, problem?.detail ?? `Ошибка сервера: ${res.status}`, problem?.code);
   }
 
-  return res.json() as Promise<T>;
+  const body = await res.text();
+  return (body ? JSON.parse(body) : undefined) as T;
 }
 
 export const api = {

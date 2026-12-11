@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics'; // по желанию
 import { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Animated,
   Dimensions,
   Image,
@@ -36,7 +37,7 @@ export function ProductDetailModal({
   const [quantity, setQuantity] = useState<number>(1);
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
 
-  const { addToBasket } = useBasket(); // 2. Получаем функцию добавления
+  const { addToBasket } = useBasket();
 
   useEffect(() => {
     if (visible) {
@@ -109,10 +110,12 @@ export function ProductDetailModal({
   };
 
   const handleAdd = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-
-    // 3. Сохраняем товар в корзину
-    addToBasket(product, quantity);
+    const error = addToBasket(product, quantity);
+    if (error) {
+      Alert.alert('Корзина', error);
+      return;
+    }
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
     if (onAddToCart) {
       onAddToCart(product, quantity);

@@ -7,7 +7,7 @@ interface MenuPositionCardDto {
   id: number;
   product: { id: number; name: string; description?: string | null; pictureUrl: string | null };
   availableCount: number;
-  price: number;
+  pricePerUnit: number;
 }
 
 export interface MenuFilter {
@@ -15,27 +15,26 @@ export interface MenuFilter {
   categoryId?: number | string;
 }
 
-const PAGE_SIZE = 100;
-
 export async function getMenuPositions(
   cafeteriaId: number | string,
   filter: MenuFilter = {},
 ): Promise<Product[]> {
-  const page = await api.get<Page<MenuPositionCardDto>>(
-    `/cafeterias/${cafeteriaId}/menu-positions`,
-    {
-      page: 0,
-      size: PAGE_SIZE,
-      query: filter.query,
-      categoryIds: filter.categoryId === undefined ? undefined : [filter.categoryId],
-    },
-  );
-
-  return page.content.map((position) => ({
-    id: position.id,
-    title: position.product.name,
-    description: position.product.description ?? undefined,
-    price: position.price,
-    image: position.product.pictureUrl,
-  }));
+  const products: Product[] = [];
+  for (let page = 0; ; page++) {
+    const result = await api.get<Page<MenuPositionCardDto>>(
+      `/cafeterias/${cafeteriaId}/menu-positions`,
+      { page, size: 100, sort: 'id,asc', query: filter.query, categoryIds: filter.categoryId },
+    );
+    products.push(...result.content.map((position) => ({
+      id: position.id,
+      productId: position.product.id,
+      cafeteriaId,
+      title: position.product.name,
+      description: position.product.description ?? undefined,
+      availableCount: position.availableCount,
+      price: position.pricePerUnit,
+      image: position.product.pictureUrl,
+    })));
+    if (result.last || result.content.length === 0) return products;
+  }
 }

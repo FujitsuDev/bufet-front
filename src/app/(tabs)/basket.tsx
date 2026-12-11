@@ -1,9 +1,10 @@
+import { Inter_400Regular, useFonts } from '@expo-google-fonts/inter';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import React from 'react';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
 import {
   Image,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,17 +12,71 @@ import {
   View,
 } from 'react-native';
 
-import { BottomTabInset } from '@/constants/theme';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { TabPageHeader } from '@/components/tab-page-header';
+import { ApiError } from '@/api/client';
+import { getMenuPositions } from '@/api/menu';
+import { clientOrders, money } from '@/api/orders';
+import { useAuth } from '@/context/AuthContext';
+import { BottomTabInset, CafeteriaTitle, TabCardInsets } from '@/constants/theme';
 import { useBasket } from '@/context/BasketContext';
 
 export default function BasketScreen() {
-  const { items, updateQuantity, removeFromBasket, totalAmount } = useBasket();
+  const {
+    items, updateQuantity, removeFromBasket, totalAmount, checkoutKey, forgetCheckoutKey,
+    checkoutBusy, setCheckoutBusy, refreshPricesAndStock, clearBasket,
+  } = useBasket();
+  const { accessToken } = useAuth();
+  const [fontsLoaded] = useFonts({ Inter_400Regular });
+  const submitting = useRef(false);
+  const [error, setError] = useState('');
+  const cafeteria = items[0];
+
+  async function checkout() {
+    if (!accessToken || !cafeteria || checkoutBusy || submitting.current) return;
+    submitting.current = true;
+    setCheckoutBusy(true);
+    setError('');
+    const lines = items.map((item) => ({ productId: item.productId, count: item.quantity }))
+      .sort((a, b) => a.productId - b.productId);
+    const fingerprint = JSON.stringify([cafeteria.cafeteriaId, lines, totalAmount]);
+    const key = checkoutKey(fingerprint);
+    try {
+      await clientOrders.create(accessToken, cafeteria.cafeteriaId, lines, totalAmount, key);
+      forgetCheckoutKey(fingerprint);
+      clearBasket();
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.navigate('/(tabs)/orders');
+    } catch (reason) {
+      if (reason instanceof ApiError && ['PRICE_CHANGED', 'INSUFFICIENT_STOCK', 'MENU_POSITION_NOT_FOUND'].includes(reason.code ?? '')) {
+        forgetCheckoutKey(fingerprint);
+        try {
+          refreshPricesAndStock(await getMenuPositions(cafeteria.cafeteriaId));
+          setError(reason.code === 'PRICE_CHANGED'
+            ? 'Цены изменились. Проверь обновлённую сумму и подтверди заказ снова.'
+            : 'Остатки изменились. Проверь обновлённый состав корзины и подтверди заказ снова.');
+        } catch {
+          setError('Меню изменилось. Не удалось обновить корзину. Попробуй ещё раз.');
+        }
+      } else if (reason instanceof ApiError && reason.status < 500) {
+        setError(reason.message);
+      } else {
+        setError('Не удалось подтвердить результат. Нажми «Заказать» ещё раз, чтобы проверить тот же заказ.');
+      }
+    } finally {
+      submitting.current = false;
+      setCheckoutBusy(false);
+    }
+  }
 
   return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
+        <TabPageHeader title="Корзина" />
         <View style={styles.content}>
           <ScrollView contentContainerStyle={styles.scrollContent}>
-            <Text style={styles.headerTitle}>Корзина:</Text>
+            {cafeteria?.cafeteriaName && <Text style={[styles.cafeteria, fontsLoaded && styles.regular]}>{cafeteria.cafeteriaName}</Text>}
+            {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
 
             {items.length === 0 ? (
                 <Text style={styles.emptyText}>Корзина пуста</Text>
@@ -30,6 +85,7 @@ export default function BasketScreen() {
                     <View key={item.id} style={styles.card}>
                       <TouchableOpacity
                           style={styles.removeButton}
+                          disabled={checkoutBusy}
                           onPress={() => {
                             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                             removeFromBasket(item.id);
@@ -52,6 +108,7 @@ export default function BasketScreen() {
                         <View style={styles.bottomRow}>
                           <View style={styles.counterRow}>
                             <TouchableOpacity
+                                disabled={checkoutBusy}
                                 onPress={() => {
                                   Haptics.selectionAsync();
                                   updateQuantity(item.id, -1);
@@ -61,6 +118,7 @@ export default function BasketScreen() {
                             </TouchableOpacity>
                             <Text style={styles.quantityText}>{item.quantity}</Text>
                             <TouchableOpacity
+                                disabled={checkoutBusy || item.quantity >= item.availableCount}
                                 onPress={() => {
                                   Haptics.selectionAsync();
                                   updateQuantity(item.id, 1);
@@ -69,7 +127,7 @@ export default function BasketScreen() {
                               <Feather name="plus-circle" size={22} color="#FF6542" />
                             </TouchableOpacity>
                           </View>
-                          <Text style={styles.price}>{item.price * item.quantity} руб.</Text>
+                          <Text style={styles.price}>{money(item.price * item.quantity)}</Text>
                         </View>
                       </View>
                     </View>
@@ -81,14 +139,15 @@ export default function BasketScreen() {
               <View style={styles.footer}>
                 <View style={styles.totalRow}>
                   <Text style={styles.totalLabel}>Сумма:</Text>
-                  <Text style={styles.totalAmount}>{totalAmount} руб.</Text>
+                  <Text style={styles.totalAmount}>{money(totalAmount)}</Text>
                 </View>
 
                 <TouchableOpacity
                     style={styles.orderButton}
-                    onPress={() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)}
+                    disabled={checkoutBusy || !accessToken}
+                    onPress={checkout}
                 >
-                  <Text style={styles.orderButtonText}>Заказать</Text>
+                  <Text style={styles.orderButtonText}>{checkoutBusy ? 'Оформляем…' : 'Заказать'}</Text>
                 </TouchableOpacity>
               </View>
           )}
@@ -99,9 +158,11 @@ export default function BasketScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FAFAFA' },
-  content: { flex: 1 },
-  scrollContent: { padding: 20 },
-  headerTitle: { fontSize: 22, fontWeight: '300', marginBottom: 20, marginTop: 40 },
+  content: { flex: 1, alignSelf: 'center', width: '100%', maxWidth: 430 },
+  scrollContent: { ...TabCardInsets, paddingBottom: 20 },
+  cafeteria: { ...CafeteriaTitle, marginBottom: 12 },
+  regular: { fontFamily: 'Inter_400Regular' },
+  error: { color: '#9e2727', marginBottom: 12 },
   emptyText: { textAlign: 'center', color: '#8E8E93', marginTop: 40 },
   card: {
     flexDirection: 'row',
@@ -121,7 +182,8 @@ const styles = StyleSheet.create({
   quantityText: { fontSize: 16, marginHorizontal: 8 },
   price: { fontSize: 16, fontWeight: 'bold' },
   footer: {
-    padding: 20,
+    ...TabCardInsets,
+    paddingTop: 20,
     paddingBottom: BottomTabInset + 10, // Отступ снизу, чтобы кнопка поднималась над нижним таббаром
     borderTopWidth: 1,
     borderColor: '#EFEFEF',

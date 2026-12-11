@@ -20,7 +20,7 @@ export default function HomeScreen() {
 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  const [bufetId, setBufetId] = useState<Bufet['id'] | null>(null);
+  const [bufet, setBufet] = useState<Bufet | null>(null);
   const [categoryId, setCategoryId] = useState<Category['id'] | undefined>(undefined);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -32,13 +32,13 @@ export default function HomeScreen() {
   }, [search]);
 
   useEffect(() => {
-    if (bufetId === null) return;
+    if (!bufet) return;
 
     let cancelled = false;
 
-    getMenuPositions(bufetId, { query: debouncedSearch, categoryId })
+    getMenuPositions(bufet.id, { query: debouncedSearch, categoryId })
       .then((data) => {
-        if (!cancelled) setProducts(data);
+        if (!cancelled) setProducts(data.map((product) => ({ ...product, cafeteriaName: bufet.name })));
       })
       .catch((error) => {
         console.error('Ошибка загрузки:', error);
@@ -53,7 +53,7 @@ export default function HomeScreen() {
     return () => {
       cancelled = true;
     };
-  }, [bufetId, categoryId, debouncedSearch, reloadKey]);
+  }, [bufet, categoryId, debouncedSearch, reloadKey]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -63,7 +63,14 @@ export default function HomeScreen() {
   return (
     <ThemedView style={styles.container}>
       <TopLayout
-        onSelectBufet={(bufet) => setBufetId(bufet.id)}
+        onSelectBufet={(selected) => {
+          if (selected.id !== bufet?.id) {
+            setProducts([]);
+            setSelectedProduct(null);
+            setLoading(true);
+          }
+          setBufet(selected);
+        }}
         onSelectCategory={(category) => setCategoryId(category?.id)}
         onSearchChange={setSearch}
       />
@@ -110,9 +117,6 @@ export default function HomeScreen() {
         product={selectedProduct}
         visible={!!selectedProduct}
         onClose={() => setSelectedProduct(null)}
-        onAddToCart={(product, quantity) => {
-          console.log(`Добавлено в корзину: ${product.title}, кол-во: ${quantity}`);
-        }}
       />
     </ThemedView>
   );

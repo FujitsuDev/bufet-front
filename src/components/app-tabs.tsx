@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Image, Pressable, View, useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { Colors, Shadows } from '@/constants/theme';
 
 const DEFAULT_ICON_SIZE = 24;
 
@@ -29,22 +29,16 @@ export default function AppTabs() {
         },
       }}
       tabBar={(props) => (
-        /* Внешняя обёртка отвечает за ТЕНЬ (на iOS тень не работает вместе с overflow: hidden) */
         <View
           style={{
             position: 'absolute',
             bottom: 0,
             left: 0,
             right: 0,
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: -2 },
-            shadowOpacity: 0.14,
-            shadowRadius: 8,
-            // На Android тень строится по фону и скруглению этой обёртки
+            ...Shadows.navigation,
             backgroundColor: colors.menuBar,
             borderTopLeftRadius: 24,
             borderTopRightRadius: 24,
-            elevation: 20, // Тень на Android
           }}
         >
           {/* Внутренняя обёртка отвечает за СКРУГЛЕНИЕ и ФОН */}
