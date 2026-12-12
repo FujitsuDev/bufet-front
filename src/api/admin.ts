@@ -95,7 +95,6 @@ export interface ProductInput {
   name: string;
   categoryId: number;
   description: string;
-  pictureUrl: string;
 }
 
 export interface CategoryInput {
@@ -106,11 +105,11 @@ export interface CategoryInput {
 const productsPath = '/admin/products';
 const categoriesPath = '/admin/categories';
 
-function saveCatalogEntry(token: string, path: string, values: ProductInput | CategoryInput, id?: number) {
+function saveCatalogEntry(token: string, path: string, body: string | FormData, id?: number) {
   return request<void>(id === undefined ? path : `${path}/${id}`, {
     method: id === undefined ? 'POST' : 'PUT',
     headers: authHeaders(token),
-    body: JSON.stringify(values),
+    body,
   });
 }
 
@@ -120,8 +119,12 @@ export const adminProducts = {
       headers: authHeaders(token), signal,
     });
   },
-  save: (token: string, values: ProductInput, id?: number) =>
-    saveCatalogEntry(token, productsPath, values, id),
+  save(token: string, values: ProductInput, id?: number, image?: { file: Blob; name: string }) {
+    const form = new FormData();
+    form.append('product', new Blob([JSON.stringify(values)], { type: 'application/json' }), 'product.json');
+    if (image) form.append('image', image.file, image.name);
+    return saveCatalogEntry(token, productsPath, form, id);
+  },
   remove: (token: string, id: number) =>
     request<void>(`${productsPath}/${id}`, { method: 'DELETE', headers: authHeaders(token) }),
 };
@@ -129,7 +132,7 @@ export const adminProducts = {
 export const adminCategories = {
   list: (token: string, signal: AbortSignal) => listCategories({ headers: authHeaders(token), signal }),
   save: (token: string, values: CategoryInput, id?: number) =>
-    saveCatalogEntry(token, categoriesPath, values, id),
+    saveCatalogEntry(token, categoriesPath, JSON.stringify(values), id),
   remove: (token: string, id: number) =>
     request<void>(`${categoriesPath}/${id}`, { method: 'DELETE', headers: authHeaders(token) }),
 };

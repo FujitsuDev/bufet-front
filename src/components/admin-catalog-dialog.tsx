@@ -5,6 +5,7 @@ import { adminCategories, adminProducts, type AdminProduct } from '@/api/admin';
 import type { CategoryDto } from '@/api/categories';
 import { ApiError } from '@/api/client';
 import { AdminDialog } from '@/components/admin-dialog';
+import { ProductImageField, type SelectedProductImage } from '@/components/product-image-field';
 import { UiButton } from '@/components/ui-button';
 import { Colors } from '@/constants/theme';
 
@@ -17,6 +18,9 @@ export function catalogError(error: unknown, fallback: string) {
   if (!(error instanceof ApiError)) return fallback;
   if (error.status === 401) return 'Сеанс закончился. Войдите снова.';
   if (error.status === 403) return 'Недостаточно прав для этой операции.';
+  if (error.status === 413) return 'Размер изображения не должен превышать 5 МиБ.';
+  if (error.status === 415) return 'Выберите изображение в формате JPEG, PNG или WebP.';
+  if (error.status === 503 && error.code === 'STORAGE_UNAVAILABLE') return 'Хранилище изображений временно недоступно. Повторите сохранение.';
   if ([400, 409, 422].includes(error.status) && error.message !== `Ошибка сервера: ${error.status}`) {
     return error.message;
   }
@@ -44,7 +48,7 @@ export function AdminCatalogDialog({ editor, token, categories, onClose, onSaved
     return '';
   });
   const [description, setDescription] = useState(deleting ? '' : editor.item?.description ?? '');
-  const [pictureUrl, setPictureUrl] = useState(product ? editor.item?.pictureUrl ?? '' : '');
+  const [image, setImage] = useState<SelectedProductImage>();
   const [categoryId, setCategoryId] = useState(() => initialCategoryId(editor, categories));
   const [showCategories, setShowCategories] = useState(false);
   const [error, setError] = useState('');
@@ -69,7 +73,7 @@ export function AdminCatalogDialog({ editor, token, categories, onClose, onSaved
       setError('Введите название.');
       return;
     }
-    if ([trimmedName, description.trim(), pictureUrl.trim()].some((value) => value.length > 255)) {
+    if ([trimmedName, description.trim()].some((value) => value.length > 255)) {
       setError('Поля должны содержать не более 255 символов.');
       return;
     }
@@ -92,8 +96,7 @@ export function AdminCatalogDialog({ editor, token, categories, onClose, onSaved
           name: trimmedName,
           categoryId: selectedCategory.id,
           description: description.trim(),
-          pictureUrl: pictureUrl.trim(),
-        }, editor.item?.id);
+        }, editor.item?.id, image);
         message = editor.item ? 'Продукт обновлён' : 'Продукт добавлен';
       } else if (editor.kind === 'category') {
         await adminCategories.save(token, {
@@ -116,9 +119,15 @@ export function AdminCatalogDialog({ editor, token, categories, onClose, onSaved
 
   const subject = (deleting ? editor.entry === 'product' : product) ? 'продукт' : 'категорию';
   const title = deleting ? `Удалить ${subject}?` : `${editor.item ? 'Изменить' : 'Добавить'} ${subject}`;
+  const action = deleting ? (busy ? 'Удаляем…' : 'Удалить') : (busy ? 'Сохраняем…' : 'Сохранить');
 
   return (
-    <AdminDialog title={title} busy={busy} onClose={onClose}>
+    <AdminDialog title={title} busy={busy} onClose={onClose} footer={
+      <>
+        {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+        <UiButton title={action} disabled={busy} onPress={submit} />
+      </>
+    }>
       {deleting ? (
         <Text style={styles.label}>{editor.name}</Text>
       ) : (
@@ -141,14 +150,11 @@ export function AdminCatalogDialog({ editor, token, categories, onClose, onSaved
           <CatalogField label="Описание" value={description} onChangeText={setDescription}
             multiline editable={!busy} />
           {product && (
-            <CatalogField label="Ссылка на изображение" value={pictureUrl} onChangeText={setPictureUrl}
-              keyboardType="url" autoCapitalize="none" autoCorrect={false} editable={!busy} />
+            <ProductImageField currentUri={editor.item?.pictureUrl} selection={image}
+              disabled={busy} onSelect={setImage} />
           )}
         </>
       )}
-      {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-      <UiButton title={deleting ? (busy ? 'Удаляем…' : 'Удалить') : (busy ? 'Сохраняем…' : 'Сохранить')}
-        disabled={busy} onPress={submit} />
     </AdminDialog>
   );
 }

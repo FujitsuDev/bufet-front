@@ -4,9 +4,10 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 
 import { Shadows } from '@/constants/theme';
 
-export function AdminDialog({ title, children, busy, onClose }: {
+export function AdminDialog({ title, children, footer, busy, onClose }: {
   title: string;
   children: ReactNode;
+  footer?: ReactNode;
   busy: boolean;
   onClose: () => void;
 }) {
@@ -24,6 +25,7 @@ export function AdminDialog({ title, children, busy, onClose }: {
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
             {children}
           </ScrollView>
+          {footer}
         </View>
       </KeyboardAvoidingView>
     </Modal>

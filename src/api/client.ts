@@ -1,3 +1,5 @@
+import { fetch as expoFetch } from 'expo/fetch';
+
 import { API_URL } from '@/config/env';
 
 export class ApiError extends Error {
@@ -31,13 +33,13 @@ export function buildQuery(params?: QueryParams): string {
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
-  });
+  const multipart = init?.body instanceof FormData;
+  const headers = new Headers(init?.headers);
+  if (!multipart && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  const send = multipart ? expoFetch : fetch;
+  const res = await send(`${API_URL}${path}`, { ...init, headers });
 
   if (!res.ok) {
     const problem = await res.json().catch(() => null);
