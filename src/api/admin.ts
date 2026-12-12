@@ -1,5 +1,7 @@
 import type { Profile, Registration } from './auth';
+import { listCategories } from './categories';
 import { buildQuery, request } from './client';
+import type { Page } from './types';
 
 export type Role = NonNullable<Profile['role']>;
 
@@ -79,4 +81,55 @@ export const adminCafeterias = {
   remove(token: string, id: number) {
     return request<void>(`${cafeteriasPath}/${id}`, { method: 'DELETE', headers: authHeaders(token) });
   },
+};
+
+export interface AdminProduct {
+  id: number;
+  name?: string | null;
+  categoryTitle?: string | null;
+  description?: string | null;
+  pictureUrl?: string | null;
+}
+
+export interface ProductInput {
+  name: string;
+  categoryId: number;
+  description: string;
+  pictureUrl: string;
+}
+
+export interface CategoryInput {
+  title: string;
+  description: string;
+}
+
+const productsPath = '/admin/products';
+const categoriesPath = '/admin/categories';
+
+function saveCatalogEntry(token: string, path: string, values: ProductInput | CategoryInput, id?: number) {
+  return request<void>(id === undefined ? path : `${path}/${id}`, {
+    method: id === undefined ? 'POST' : 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify(values),
+  });
+}
+
+export const adminProducts = {
+  list(token: string, filters: { name: string; page: number; size: number }, signal: AbortSignal) {
+    return request<Page<AdminProduct>>(productsPath + buildQuery({ ...filters, sort: 'id,asc' }), {
+      headers: authHeaders(token), signal,
+    });
+  },
+  save: (token: string, values: ProductInput, id?: number) =>
+    saveCatalogEntry(token, productsPath, values, id),
+  remove: (token: string, id: number) =>
+    request<void>(`${productsPath}/${id}`, { method: 'DELETE', headers: authHeaders(token) }),
+};
+
+export const adminCategories = {
+  list: (token: string, signal: AbortSignal) => listCategories({ headers: authHeaders(token), signal }),
+  save: (token: string, values: CategoryInput, id?: number) =>
+    saveCatalogEntry(token, categoriesPath, values, id),
+  remove: (token: string, id: number) =>
+    request<void>(`${categoriesPath}/${id}`, { method: 'DELETE', headers: authHeaders(token) }),
 };

@@ -23,6 +23,10 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
+## API contracts
+
+Follow [the API map guide](docs/api/api-map-guide.md) when working with endpoint contracts. Start with `docs/api/api-map.md` and extract only the relevant operation or schema from `docs/api/api.json` when needed.
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
