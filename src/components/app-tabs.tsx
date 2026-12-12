@@ -1,27 +1,28 @@
-import { BlurTargetView, BlurView } from 'expo-blur';
+import { BlurTargetView } from 'expo-blur';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { createRef, useEffect, useState, type ReactNode, type RefObject } from 'react';
-import { Image, Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { GlassBackground, supportsAndroidBlur } from '@/components/glass-background';
 import { Shadows } from '@/constants/theme';
 import { getTabBarBottomOffset, TabBarHeight } from '@/hooks/use-tab-bar-inset';
 
-type TabItems = Record<string, { label: string; icon: ReactNode }>;
+type TabItems = Record<string, { label: string; caption?: string; icon: ReactNode }>;
 
 function tabImage(source: ImageSourcePropType, size: number) {
   return <Image source={source} resizeMode="contain" style={{ width: size, height: size }} />;
 }
 
 const buyerTabs: TabItems = {
-  home: { label: 'Главная', icon: tabImage(require('@/assets/bufet/home-icon.png'), 22.5) },
-  basket: { label: 'Корзина', icon: tabImage(require('@/assets/bufet/basket-icon.png'), 30.5) },
-  orders: { label: 'Мои заказы', icon: tabImage(require('@/assets/bufet/orders-icon.png'), 23) },
-  profile: { label: 'Профиль', icon: tabImage(require('@/assets/bufet/profile-icon.png'), 22) },
+  home: { label: 'Главная', icon: tabImage(require('@/assets/bufet/home-icon.png'), 18) },
+  basket: { label: 'Корзина', icon: tabImage(require('@/assets/bufet/basket-icon.png'), 24) },
+  orders: { label: 'Мои заказы', caption: 'Заказы', icon: tabImage(require('@/assets/bufet/orders-icon.png'), 18) },
+  profile: { label: 'Профиль', icon: tabImage(require('@/assets/bufet/profile-icon.png'), 18) },
 };
 const barPadding = 2;
-const selectionInset = 4;
-const androidBlur = Platform.OS === 'android' && Number(Platform.Version) >= 31;
+const selectionInset = 2;
+const barCorners = { borderRadius: TabBarHeight / 2 };
 
 function AppTabBar({ state, navigation, insets, blurTarget, items }: BottomTabBarProps & {
   blurTarget?: RefObject<View | null>;
@@ -56,11 +57,7 @@ function AppTabBar({ state, navigation, insets, blurTarget, items }: BottomTabBa
     }]}>
       <View accessibilityRole="tablist" style={styles.bar}
         onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}>
-        <BlurView key={current.key} pointerEvents="none" style={styles.glass}
-          tint="light" intensity={42} blurTarget={blurTarget}
-          blurMethod={androidBlur ? 'dimezisBlurViewSdk31Plus' : 'none'}>
-          <View style={styles.glassTint} />
-        </BlurView>
+        <GlassBackground key={current.key} blurTarget={blurTarget} corners={barCorners} />
         {selectedIndex >= 0 && tabWidth > 2 * selectionInset && (
           <Animated.View pointerEvents="none"
             style={[styles.selection, { width: tabWidth - 2 * selectionInset }, selectionStyle]} />
@@ -80,7 +77,12 @@ function AppTabBar({ state, navigation, insets, blurTarget, items }: BottomTabBa
               }}
               onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
               style={styles.tab}>
-              {tab.icon}
+              <View style={styles.icon} aria-hidden>
+                {tab.icon}
+              </View>
+              <Text style={[styles.label, selected && styles.selectedLabel]} numberOfLines={1}>
+                {tab.caption ?? tab.label}
+              </Text>
             </Pressable>
           );
         })}
@@ -96,14 +98,14 @@ export default function AppTabs({ items = buyerTabs }: { items?: TabItems }) {
 
   return (
     <Tabs screenOptions={{ headerShown: false }}
-      screenLayout={androidBlur ? ({ route, children }) => (
+      screenLayout={supportsAndroidBlur ? ({ route, children }) => (
         <BlurTargetView ref={blurTargets[route.name]} style={styles.blurScene}>
           {children}
         </BlurTargetView>
       ) : undefined}
       tabBar={(props) => (
         <AppTabBar {...props} items={items}
-          blurTarget={androidBlur ? blurTargets[props.state.routes[props.state.index].name] : undefined} />
+          blurTarget={supportsAndroidBlur ? blurTargets[props.state.routes[props.state.index].name] : undefined} />
       )}>
       {Object.keys(items).map((name) => <Tabs.Screen key={name} name={name} options={{ title: items[name].label }} />)}
     </Tabs>
@@ -114,19 +116,15 @@ const styles = StyleSheet.create({
   blurScene: { flex: 1 },
   dock: { position: 'absolute', alignItems: 'center', zIndex: 1 },
   bar: {
-    flexDirection: 'row', width: '89.2%', maxWidth: 384, height: TabBarHeight, borderRadius: TabBarHeight / 2,
+    flexDirection: 'row', width: '89.2%', maxWidth: 384, height: TabBarHeight, ...barCorners,
     paddingHorizontal: barPadding, ...Shadows.navigation,
   },
-  glass: {
-    ...StyleSheet.absoluteFill, borderRadius: TabBarHeight / 2, overflow: 'hidden',
-  },
-  glassTint: {
-    ...StyleSheet.absoluteFill, borderRadius: TabBarHeight / 2, backgroundColor: 'rgba(255, 255, 255, 0.64)',
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255, 255, 255, 0.85)',
-  },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 30 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 30, paddingHorizontal: 3 },
+  icon: { height: 24, alignItems: 'center', justifyContent: 'center', opacity: 0.85 },
+  label: { maxWidth: '100%', fontSize: 11, lineHeight: 14, color: '#333', opacity: 0.6, textAlign: 'center' },
+  selectedLabel: { color: '#000', fontWeight: '700' },
   selection: {
-    position: 'absolute', top: 5, bottom: 5, left: barPadding + selectionInset, borderRadius: 25,
+    position: 'absolute', top: 3, bottom: 3, left: barPadding + selectionInset, borderRadius: (TabBarHeight - 6) / 2,
     backgroundColor: 'rgba(250, 250, 250, 0.72)', ...Shadows.navigationSelection,
   },
 });

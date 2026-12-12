@@ -5,8 +5,8 @@ import AppTabs from '@/components/app-tabs';
 import { useAuth } from '@/context/AuthContext';
 
 const items = {
-  index: { label: 'Пользователи', icon: <Ionicons name="people-outline" size={25} color="#000" /> },
-  cafeterias: { label: 'Буфеты', icon: <Ionicons name="storefront-outline" size={24} color="#000" /> },
+  index: { label: 'Пользователи', icon: <Ionicons name="people-outline" size={19} color="#000" /> },
+  cafeterias: { label: 'Буфеты', icon: <Ionicons name="storefront-outline" size={18} color="#000" /> },
 };
 
 export default function AdminLayout() {

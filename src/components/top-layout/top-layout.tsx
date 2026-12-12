@@ -1,28 +1,43 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Shadows, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 
 import { Bufet, BufetSelector } from './bufet-selector';
 import { CategoriesBar, Category } from './categories-bar';
 import { SearchBar } from './search-bar';
 
 interface TopLayoutProps {
+    onCategoriesLoaded: (categories: Category[]) => void;
+    hidden: SharedValue<number>;
+    upperHeight: SharedValue<number>;
+    onHeight: (height: number) => void;
+    onSearchFocusChange: (focused: boolean) => void;
     onSelectBufet?: (bufet: Bufet) => void;
     onSearchChange?: (text: string) => void;
     onSelectCategory?: (category: Category | null) => void;
 }
 
 export function TopLayout({
+                              hidden, upperHeight, onHeight, onSearchFocusChange, onCategoriesLoaded,
                               onSelectBufet,
                               onSearchChange,
                               onSelectCategory,
                           }: TopLayoutProps) {
     const [searchQuery, setSearchQuery] = useState('');
     const insets = useSafeAreaInsets();
-    const theme = useTheme();
+    const [upper, setUpper] = useState(0);
+    const [categories, setCategories] = useState(0);
+    const top = insets.top + Spacing.two;
+    useEffect(() => {
+        upperHeight.set(upper);
+    }, [upper, upperHeight]);
+    useEffect(() => {
+        if (upper && categories) onHeight(top + upper + categories + Spacing.three);
+    }, [upper, categories, top, onHeight]);
+    const movement = useAnimatedStyle(() => ({ transform: [{ translateY: -hidden.get() }] }));
 
     const handleSearchChange = (text: string) => {
         setSearchQuery(text);
@@ -30,33 +45,48 @@ export function TopLayout({
     };
 
     return (
-        <View style={[styles.shadow, { backgroundColor: theme.menuBar }]}>
+        <View pointerEvents="box-none" style={styles.overlay}>
+        <View pointerEvents="none" style={[styles.statusBackground, { height: top }]} />
+        <View pointerEvents="box-none" style={styles.viewport}>
+        <Animated.View style={[styles.shadow, movement]}>
             <View
                 style={[
                     styles.content,
-                    { backgroundColor: theme.menuBar, paddingTop: insets.top + Spacing.two },
+                    { paddingLeft: insets.left + Spacing.three, paddingRight: insets.right + Spacing.three },
                 ]}
             >
-                <BufetSelector onSelectBufet={onSelectBufet} />
-                <SearchBar value={searchQuery} onChangeText={handleSearchChange} />
-                <CategoriesBar onSelectCategory={onSelectCategory} />
+                <View>
+                    <View style={styles.upper} onLayout={(event) => setUpper(event.nativeEvent.layout.height)}>
+                        <BufetSelector onSelectBufet={onSelectBufet} />
+                        <SearchBar value={searchQuery} onChangeText={handleSearchChange} onFocusChange={onSearchFocusChange} />
+                        <Text style={CategoryHeadingStyle}>Категории</Text>
+                    </View>
+                </View>
+                <View onLayout={(event) => setCategories(event.nativeEvent.layout.height)}>
+                    <CategoriesBar onSelectCategory={onSelectCategory} onCategoriesLoaded={onCategoriesLoaded} />
+                </View>
             </View>
+        </Animated.View>
+        </View>
         </View>
     );
 }
 
+export const CategoryHeadingStyle = { fontSize: 18, fontWeight: '700', color: '#000' } as const;
 const styles = StyleSheet.create({
+    viewport: { overflow: 'hidden' },
+    overlay: { position: 'absolute', top: 0, left: 0, right: 0 },
+    statusBackground: { backgroundColor: '#fff' },
+    upper: { flexShrink: 0, gap: 16, paddingBottom: 20 },
     shadow: {
-        width: '100%',
+        backgroundColor: '#fff',
         borderBottomLeftRadius: 24,
         borderBottomRightRadius: 24,
         ...Shadows.header,
-        marginBottom: Spacing.two,
     },
     content: {
         paddingHorizontal: Spacing.three,
         paddingBottom: Spacing.three,
-        gap: 16,
         borderBottomLeftRadius: 24,
         borderBottomRightRadius: 24,
         overflow: 'hidden',

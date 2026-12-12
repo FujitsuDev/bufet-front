@@ -17,7 +17,6 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { getCategories } from '@/api/categories';
-import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 
 export interface Category {
@@ -27,6 +26,7 @@ export interface Category {
 
 interface CategoriesBarProps {
     onSelectCategory?: (category: Category | null) => void;
+    onCategoriesLoaded: (categories: Category[]) => void;
 }
 
 const ALL_CATEGORY: Category = { id: 'all', name: 'Все' };
@@ -72,7 +72,7 @@ function CategoryChip({ name, isSelected, onPress }: CategoryChipProps) {
     );
 }
 
-export function CategoriesBar({ onSelectCategory }: CategoriesBarProps) {
+export function CategoriesBar({ onSelectCategory, onCategoriesLoaded }: CategoriesBarProps) {
     const [categories, setCategories] = useState<Category[]>([]);
     const [selectedId, setSelectedId] = useState<number | string>('all');
     const [loading, setLoading] = useState(true);
@@ -82,16 +82,19 @@ export function CategoriesBar({ onSelectCategory }: CategoriesBarProps) {
             .then((data) => {
                 if (Array.isArray(data)) {
                     setCategories([ALL_CATEGORY, ...data]);
+                    onCategoriesLoaded(data);
                 } else {
                     setCategories([ALL_CATEGORY]);
+                    onCategoriesLoaded([]);
                 }
             })
             .catch((err) => {
                 console.error('Ошибка загрузки категорий:', err);
                 setCategories([ALL_CATEGORY]);
+                onCategoriesLoaded([]);
             })
             .finally(() => setLoading(false));
-    }, []);
+    }, [onCategoriesLoaded]);
 
     const triggerHaptic = () => {
         try {
@@ -120,9 +123,7 @@ export function CategoriesBar({ onSelectCategory }: CategoriesBarProps) {
     }
 
     return (
-        <View style={styles.container}>
-            <ThemedText style={styles.title}>Категории</ThemedText>
-            <ScrollView
+        <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
@@ -135,25 +136,15 @@ export function CategoriesBar({ onSelectCategory }: CategoriesBarProps) {
                         onPress={() => handleSelect(item)}
                     />
                 ))}
-            </ScrollView>
-        </View>
+        </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        marginTop: Spacing.one,
-    },
     loadingContainer: {
         height: 60,
         justifyContent: 'center',
         alignItems: 'center',
-    },
-    title: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#000000',
-        marginBottom: 20,
     },
     scrollContent: {
         paddingRight: Spacing.two,

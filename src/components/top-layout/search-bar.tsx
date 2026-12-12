@@ -7,12 +7,14 @@ import { Spacing } from '@/constants/theme';
 interface SearchBarProps {
     value: string;
     onChangeText: (text: string) => void;
+    onFocusChange?: (focused: boolean) => void;
     placeholder?: string;
 }
 
 export function SearchBar({
                               value,
                               onChangeText,
+                              onFocusChange,
                               placeholder = 'Поиск',
                           }: SearchBarProps) {
     const triggerHaptic = () => {
@@ -33,7 +35,8 @@ export function SearchBar({
                 style={[styles.input, value.length === 0 && styles.inputPlaceholder]}
                 value={value}
                 onChangeText={onChangeText}
-                onFocus={triggerHaptic}
+                onFocus={() => { triggerHaptic(); onFocusChange?.(true); }}
+                onBlur={() => onFocusChange?.(false)}
                 placeholder={placeholder}
                 placeholderTextColor="#8E8E93"
                 returnKeyType="search"
