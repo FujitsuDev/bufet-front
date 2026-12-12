@@ -1,14 +1,19 @@
 import type { Bufet } from '@/components/top-layout/bufet-selector';
 
-import { api } from './client';
+import { request } from './client';
 
 interface CafeteriaScrollDto {
   id: number;
   title: string;
   address: string;
+  onBreak: boolean;
+  acceptingOrders: boolean;
+  closesAt?: string | null;
 }
 
-export async function getBufets(): Promise<Bufet[]> {
-  const cafeterias = await api.get<CafeteriaScrollDto[]>('/cafeterias');
-  return cafeterias.map((c) => ({ id: c.id, name: c.title }));
+export async function getBufets(signal?: AbortSignal): Promise<Bufet[]> {
+  const cafeterias = await request<CafeteriaScrollDto[]>('/cafeterias', { signal });
+  return cafeterias.map((c) => ({ id: c.id, name: c.title,
+    status: c.onBreak ? 'break' : c.acceptingOrders === false ? 'closed' : 'open',
+    closesAt: c.closesAt }));
 }

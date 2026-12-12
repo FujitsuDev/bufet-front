@@ -59,7 +59,7 @@ export function TopLayout({
                     <View style={styles.upper} onLayout={(event) => setUpper(event.nativeEvent.layout.height)}>
                         <BufetSelector onSelectBufet={onSelectBufet} />
                         <SearchBar value={searchQuery} onChangeText={handleSearchChange} onFocusChange={onSearchFocusChange} />
-                        <Text style={CategoryHeadingStyle}>Категории</Text>
+                        <Text style={[CategoryHeadingStyle, styles.categoryTitle]}>Категории</Text>
                     </View>
                 </View>
                 <View onLayout={(event) => setCategories(event.nativeEvent.layout.height)}>
@@ -77,7 +77,8 @@ const styles = StyleSheet.create({
     viewport: { overflow: 'hidden' },
     overlay: { position: 'absolute', top: 0, left: 0, right: 0 },
     statusBackground: { backgroundColor: '#fff' },
-    upper: { flexShrink: 0, gap: 16, paddingBottom: 20 },
+    upper: { flexShrink: 0, gap: 8, paddingBottom: 20 },
+    categoryTitle: { marginTop: 8 },
     shadow: {
         backgroundColor: '#fff',
         borderBottomLeftRadius: 24,

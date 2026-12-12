@@ -64,6 +64,7 @@ export const Spacing = {
 } as const;
 
 export const MaxContentWidth = 800;
+export const ButtonAccent = '#e6373b';
 
 
 export const CafeteriaTitle = { fontSize: 20, lineHeight: 26, color: '#000' } as const;

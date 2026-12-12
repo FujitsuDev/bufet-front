@@ -39,7 +39,7 @@ interface CategoryChipProps {
 
 // Одна вкладка. Хранит "прогресс" выбора (0 = не выбрана, 1 = выбрана)
 // и плавно меняет его, а цвета и индикатор вычисляются из этого прогресса.
-function CategoryChip({ name, isSelected, onPress }: CategoryChipProps) {
+export function CategoryChip({ name, isSelected, onPress }: CategoryChipProps) {
     const progress = useSharedValue(isSelected ? 1 : 0);
 
     useEffect(() => {

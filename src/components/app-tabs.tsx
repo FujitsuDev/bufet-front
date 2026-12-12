@@ -3,6 +3,7 @@ import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { createRef, useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlassBackground, supportsAndroidBlur } from '@/components/glass-background';
 import { Shadows } from '@/constants/theme';
@@ -28,11 +29,37 @@ function AppTabBar({ state, navigation, insets, blurTarget, items }: BottomTabBa
   blurTarget?: RefObject<View | null>;
   items: TabItems;
 }) {
-  const [barWidth, setBarWidth] = useState(0);
   const current = state.routes[state.index];
   const routes = state.routes.filter((route) => route.name in items);
-  const selectedIndex = routes.findIndex((route) => route.key === current.key);
-  const tabWidth = (barWidth - 2 * barPadding) / Math.max(routes.length, 1);
+  return <FloatingTabBar
+    tabs={routes.map((route) => ({ id: route.name, ...items[route.name] }))}
+    active={current.name} insets={insets} blurTarget={blurTarget} blurKey={current.key}
+    onSelect={(id) => {
+      const route = routes.find((entry) => entry.name === id);
+      if (!route) return;
+      const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      if (current.key !== route.key && !event.defaultPrevented) navigation.navigate(id);
+    }}
+    onLongPress={(id) => {
+      const route = routes.find((entry) => entry.name === id);
+      if (route) navigation.emit({ type: 'tabLongPress', target: route.key });
+    }} />;
+}
+
+export function FloatingTabBar<Id extends string>({ tabs, active, onSelect, onLongPress, blurTarget, blurKey, insets }: {
+  tabs: readonly ({ id: Id } & TabItems[string])[];
+  active: Id;
+  onSelect: (id: Id) => void;
+  onLongPress?: (id: Id) => void;
+  blurTarget?: RefObject<View | null>;
+  blurKey?: string;
+  insets?: BottomTabBarProps['insets'];
+}) {
+  const safeArea = useSafeAreaInsets();
+  const { left, right, bottom } = insets ?? safeArea;
+  const [barWidth, setBarWidth] = useState(0);
+  const selectedIndex = tabs.findIndex((tab) => tab.id === active);
+  const tabWidth = (barWidth - 2 * barPadding) / Math.max(tabs.length, 1);
   const position = useSharedValue(Math.max(0, selectedIndex));
 
   useEffect(() => {
@@ -51,31 +78,27 @@ function AppTabBar({ state, navigation, insets, blurTarget, items }: BottomTabBa
 
   return (
     <View pointerEvents="box-none" style={[styles.dock, {
-      left: insets.left,
-      right: insets.right,
-      bottom: getTabBarBottomOffset(insets.bottom),
+      left,
+      right,
+      bottom: getTabBarBottomOffset(bottom),
     }]}>
       <View accessibilityRole="tablist" style={styles.bar}
         onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}>
-        <GlassBackground key={current.key} blurTarget={blurTarget} corners={barCorners} />
+        <GlassBackground key={blurKey} blurTarget={blurTarget} corners={barCorners} />
         {selectedIndex >= 0 && tabWidth > 2 * selectionInset && (
           <Animated.View pointerEvents="none"
             style={[styles.selection, { width: tabWidth - 2 * selectionInset }, selectionStyle]} />
         )}
-        {routes.map((route) => {
-          const tab = items[route.name];
-          const selected = current.key === route.key;
+        {tabs.map((tab) => {
+          const selected = active === tab.id;
 
           return (
-            <Pressable key={route.key}
+            <Pressable key={tab.id}
               accessibilityRole="tab"
               accessibilityLabel={tab.label}
               aria-selected={selected}
-              onPress={() => {
-                const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!selected && !event.defaultPrevented) navigation.navigate(route.name);
-              }}
-              onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+              onPress={() => onSelect(tab.id)}
+              onLongPress={onLongPress ? () => onLongPress(tab.id) : undefined}
               style={styles.tab}>
               <View style={styles.icon} aria-hidden>
                 {tab.icon}

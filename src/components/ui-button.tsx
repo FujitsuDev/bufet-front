@@ -1,6 +1,7 @@
 import {
   Pressable, StyleSheet, Text, type PressableProps, type StyleProp, type ViewStyle,
 } from 'react-native';
+import { ButtonAccent } from '@/constants/theme';
 
 type Variant = 'accent' | 'black' | 'light' | 'soft';
 
@@ -39,7 +40,7 @@ const styles = StyleSheet.create({
 });
 
 const backgrounds = StyleSheet.create({
-  accent: { backgroundColor: '#e6373b', minHeight: 54 },
+  accent: { backgroundColor: ButtonAccent, minHeight: 54 },
   black: { backgroundColor: '#151515' },
   light: { backgroundColor: '#f1f1f1' },
   soft: { backgroundColor: '#f2e7e6', minHeight: 0, padding: 9, borderRadius: 10 },

@@ -1,12 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BlurTargetView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Image, Modal, Pressable, RefreshControl,
+  ActivityIndicator, Alert, FlatList, Image, Modal, Pressable, RefreshControl,
   ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { getProfile } from '@/api/auth';
 import { getCategories } from '@/api/categories';
@@ -16,8 +20,21 @@ import {
   type SellerCafeteria, type SellerOrder, type SellerPosition,
 } from '@/api/seller';
 import { UiButton } from '@/components/ui-button';
+import { FloatingTabBar } from '@/components/app-tabs';
+import { supportsAndroidBlur } from '@/components/glass-background';
+import { CategoryChip } from '@/components/top-layout/categories-bar';
+import { SearchBar } from '@/components/top-layout/search-bar';
 import { Shadows } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
+import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
+import { useCollapsingHeader } from '@/hooks/use-collapsing-header';
+
+const sellerTabs = [
+  { id: 'orders', label: 'Заказы', icon: <Ionicons name="receipt-outline" size={18} color="#000" /> },
+  { id: 'menu', label: 'Управление меню', caption: 'Меню', icon: <Ionicons name="restaurant-outline" size={18} color="#000" /> },
+  { id: 'history', label: 'История заказов', caption: 'История', icon: <Ionicons name="time-outline" size={18} color="#000" /> },
+] as const;
+const SellerSurface = supportsAndroidBlur ? BlurTargetView : View;
 
 const queues = [
   { status: 'PAID', label: 'Новые', title: 'Новые заказы', action: 'accept', button: 'Принять' },
@@ -39,6 +56,11 @@ export default function SellerRoute() {
 }
 
 function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => void }) {
+  const tabBarInset = useTabBarInset();
+  const blurTarget = useRef<View>(null);
+  const [filtersHeight, setFiltersHeight] = useState(0);
+  const { hidden, upperHeight, previousY, focused, onScroll } = useCollapsingHeader();
+  const filterMotion = useAnimatedStyle(() => ({ transform: [{ translateY: -hidden.get() }] }));
   const { width } = useWindowDimensions();
   const welcomeScale = Math.min(width / 298, 1.45);
   const [sellerName, setSellerName] = useState<string>();
@@ -48,10 +70,14 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
   const [catalog, setCatalog] = useState<CatalogProduct[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [section, setSection] = useState<'orders' | 'menu' | 'history'>('orders');
-  const [shiftOpen, setShiftOpen] = useState(false);
+  const [startsAt, setStartsAt] = useState('09:00');
+  const [endsAt, setEndsAt] = useState('18:00');
+  const [timePicker, setTimePicker] = useState<'start' | 'end'>();
+  const shiftOpen = !!cafeteria?.shift;
   const [selectedCafeteria, setSelectedCafeteria] = useState<number>();
   const [showCafeterias, setShowCafeterias] = useState(false);
   const [historyDate, setHistoryDate] = useState(moscowToday);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [status, setStatus] = useState<OrderStatus>('PAID');
   const [category, setCategory] = useState<Category['id']>();
   const [query, setQuery] = useState('');
@@ -59,6 +85,29 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const sheetOffset = useSharedValue(0);
+  const editingProduct = !!editor?.product;
+  const closeEditor = () => setEditor(undefined);
+  const sheetGesture = Gesture.Pan()
+    .enabled(editingProduct && !busy)
+    .activeOffsetY(8)
+    .failOffsetX([-18, 18])
+    .onUpdate(({ translationY }) => sheetOffset.set(Math.max(0, translationY)))
+    .onEnd(({ translationY, velocityY }) => {
+      if (translationY > 64 || (translationY > 16 && velocityY > 550)) {
+        scheduleOnRN(closeEditor);
+      } else {
+        sheetOffset.set(withTiming(0, { duration: 160 }));
+      }
+    })
+    .onFinalize((_, success) => {
+      if (!success) sheetOffset.set(withTiming(0, { duration: 160 }));
+    });
+  const sheetMotion = useAnimatedStyle(() => ({ transform: [{ translateY: sheetOffset.get() }] }));
+
+  useEffect(() => {
+    if (!editor) sheetOffset.set(0);
+  }, [editor, sheetOffset]);
 
   useEffect(() => {
     let current = true;
@@ -194,13 +243,26 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
 
   async function openShift() {
     if (!cafeteria || selectedCafeteria !== cafeteria.id || busy) return;
+    const time = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
+    if (!time.test(startsAt) || !time.test(endsAt) || startsAt === endsAt) {
+      setError('Укажи разное время начала и конца в формате ЧЧ:ММ.');
+      return;
+    }
+    const today = moscowToday();
+    const endDay = endsAt < startsAt ? moveDay(today, 1) : today;
+    const start = new Date(`${today}T${startsAt}:00+03:00`);
+    const end = new Date(`${endDay}T${endsAt}:00+03:00`);
+    if (end.getTime() <= Date.now()) {
+      setError('Время окончания смены уже прошло.');
+      return;
+    }
+    setTimePicker(undefined);
     setBusy(true);
     setError('');
     try {
-      await sellerApi.switchStatus(token, true);
-      setCafeteria({ ...cafeteria, active: true });
+      await sellerApi.openShift(token, start.toISOString(), end.toISOString());
+      setCafeteria(await sellerApi.cafeteria(token));
       setSection('orders');
-      setShiftOpen(true);
       try {
         setOrders(await sellerApi.orders(token));
       } catch {
@@ -213,6 +275,22 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
     }
   }
 
+  async function finishShift(logout: boolean) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await sellerApi.endShift(token);
+      setCafeteria((current) => current && { ...current, shift: null });
+      setSection('orders');
+      if (logout) await onLogout();
+    } catch {
+      setError('Не удалось завершить смену. Проверь соединение и попробуй снова.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!shiftOpen) {
     const hasSelection = cafeteria !== undefined && selectedCafeteria === cafeteria.id;
     const canOpenShift = hasSelection && !busy;
@@ -220,6 +298,10 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
 
     return (
       <SafeAreaView style={styles.root}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Выйти" disabled={busy}
+          onPress={() => void finishShift(true)} style={styles.welcomeLogout} hitSlop={8}>
+          <Ionicons name="log-out-outline" size={23} color="#151515" />
+        </Pressable>
         <View style={[styles.welcome, { paddingTop: 14 * welcomeScale }]}>
           <Text accessibilityRole="header" style={[styles.welcomeTitle, {
             fontSize: 18 * welcomeScale, lineHeight: 20 * welcomeScale, marginBottom: 66 * welcomeScale,
@@ -233,7 +315,7 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
               accessibilityLabel={hasSelection ? `Буфет: ${cafeteria.title}` : 'Выберите буфет'}
               accessibilityState={{ expanded: showCafeterias, disabled: !cafeteria || busy }}
               disabled={!cafeteria || busy}
-              onPress={() => setShowCafeterias((open) => !open)}
+              onPress={() => { setTimePicker(undefined); setShowCafeterias((open) => !open); }}
               style={[styles.welcomeSelector, { minHeight: controlHeight, borderRadius: 9 * welcomeScale }]}
             >
               <Text style={[styles.welcomePlaceholder, { fontSize: 11 * welcomeScale },
@@ -260,6 +342,16 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
             )}
           </View>
 
+          <View style={[styles.welcomeTimes, { marginLeft: 29 * welcomeScale, marginRight: 13 * welcomeScale }]}>
+            <ShiftTimePicker label="Начало" value={startsAt} expanded={timePicker === 'start'}
+              controlHeight={controlHeight} disabled={busy}
+              onToggle={() => { setShowCafeterias(false); setTimePicker(timePicker === 'start' ? undefined : 'start'); }}
+              onSelect={(value) => { setStartsAt(value); setTimePicker(undefined); }} />
+            <ShiftTimePicker label="Конец" value={endsAt} expanded={timePicker === 'end'}
+              controlHeight={controlHeight} disabled={busy}
+              onToggle={() => { setShowCafeterias(false); setTimePicker(timePicker === 'end' ? undefined : 'end'); }}
+              onSelect={(value) => { setEndsAt(value); setTimePicker(undefined); }} />
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: !canOpenShift, busy }}
@@ -287,37 +379,50 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
   const issued = orders.filter((order) => order.status === 'DONE' && order.pickupTime?.slice(0, 10) === historyDate)
     .sort((left, right) => (right.pickupTime ?? '').localeCompare(left.pickupTime ?? ''));
   const dayTotal = issued.reduce((sum, order) => sum + totalInKopecks(order), 0) / 100;
+  const intakeColors = cafeteria?.onBreak
+    ? ['#ffda56', '#f4bb23'] as const
+    : cafeteria?.active ? ['#0bc82c', '#0ba900'] as const : ['#ee4648', '#c92030'] as const;
+  const intakeTrack = cafeteria?.onBreak ? '#916500' : cafeteria?.active ? '#176d26' : '#861926';
 
   return (
-    <SafeAreaView style={styles.root}>
+    <View style={styles.root}>
+      <SellerSurface ref={blurTarget} style={styles.root}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.root}>
       <View style={styles.header}>
-        {section !== 'orders' && <Pressable accessibilityRole="button" accessibilityLabel="К заказам" onPress={() => setSection('orders')}>
-          <Ionicons name="arrow-back" size={24} color="#151515" />
-        </Pressable>}
         <Text style={section !== 'orders' ? styles.heading : styles.place} numberOfLines={1}>
           {section === 'history' ? 'История выдач' : section === 'menu' ? 'Управление меню' : cafeteria?.title ?? 'Буфет'}
         </Text>
-        <Pressable accessibilityLabel="Выйти" onPress={onLogout} hitSlop={8}>
+        <Pressable accessibilityLabel="Выйти" disabled={busy} onPress={() => void finishShift(true)} hitSlop={8}>
           <Ionicons name="log-out-outline" size={23} color="#151515" />
         </Pressable>
       </View>
-      {section === 'orders' && cafeteria && (
+      {section === 'orders' && cafeteria && (<>
         <LinearGradient
-          colors={cafeteria.active ? ['#0bc82c', '#0ba900', '#0bb400'] : ['#666c70', '#53585b']}
-          locations={cafeteria.active ? [0, 0.54, 1] : undefined}
+          colors={intakeColors}
           start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
           style={styles.accepting}
         >
-          {cafeteria.active && <View pointerEvents="none" style={styles.acceptingHighlight} />}
-          <Text style={styles.acceptingText}>Приём заказов</Text>
+          {cafeteria.active && !cafeteria.onBreak && <View pointerEvents="none" style={styles.acceptingHighlight} />}
+          <Text style={[styles.acceptingText, cafeteria.onBreak && styles.breakText]}>
+            {cafeteria.onBreak ? 'Буфет на перерыве' : 'Приём заказов'}
+          </Text>
           <Switch accessibilityLabel="Приём заказов" value={cafeteria.active} disabled={busy}
-            trackColor={{ true: '#176d26', false: '#41474a' }} thumbColor="#fff"
+            trackColor={{ true: intakeTrack, false: intakeTrack }} thumbColor="#fff"
             onValueChange={(active) => void mutate(
               () => sellerApi.switchStatus(token, active),
               async () => { setCafeteria(await sellerApi.cafeteria(token)); },
             )} />
         </LinearGradient>
-      )}
+        <View style={styles.shiftActions}>
+          <View style={styles.shiftTimes}>
+            <UiButton title={cafeteria.onBreak ? 'Закончить перерыв' : 'Перерыв'} variant="light" disabled={busy} style={styles.shiftActionButton}
+              onPress={() => void mutate(() => sellerApi.setBreak(token, !cafeteria.onBreak),
+                async () => setCafeteria(await sellerApi.cafeteria(token)))} />
+            <UiButton title="Завершить смену" variant="soft" disabled={busy} style={styles.shiftActionButton}
+              onPress={() => void finishShift(false)} />
+          </View>
+        </View>
+      </>)}
       {section === 'orders' ? (
         <View style={styles.tabs}>
           {queues.map((queue) => {
@@ -326,21 +431,15 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
               variant={status === queue.status ? 'black' : 'light'} onPress={() => setStatus(queue.status)} />;
           })}
         </View>
-      ) : section === 'menu' && (
-        <View style={styles.filters}>
-          <Text style={styles.place}>{cafeteria?.title}</Text>
-          <TextInput style={styles.input} placeholder="Поиск" placeholderTextColor="#686868"
-            accessibilityLabel="Поиск в меню" value={query} onChangeText={setQuery} />
-          <Text style={styles.heading}>Категории</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            <UiButton title="Все" variant={category === undefined ? 'black' : 'light'} onPress={() => setCategory(undefined)} />
-            {categories.map((group) => <UiButton key={group.id} title={group.name}
-              variant={group.id === category ? 'black' : 'light'} onPress={() => setCategory(group.id)} />)}
-          </ScrollView>
-        </View>
-      )}
-      <ScrollView style={styles.content} contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+      ) : null}
+      <View style={styles.content}>
+      <Animated.ScrollView key={section} style={styles.content}
+        onScroll={section === 'menu' ? onScroll : undefined} scrollEventThrottle={16}
+        contentContainerStyle={[styles.list, section === 'menu'
+          ? { paddingTop: filtersHeight + 12, paddingBottom: tabBarInset + 48 + 20 }
+          : { paddingBottom: tabBarInset + 16 }]}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh}
+          progressViewOffset={section === 'menu' ? filtersHeight : undefined} />}>
         {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
         {!cafeteria && !error && <ActivityIndicator color="#ff4a4c" />}
         {section === 'orders' && cafeteria && <>
@@ -354,7 +453,11 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
               onPress={() => setHistoryDate(moveDay(historyDate, -1))}>
               <Ionicons name="chevron-back" size={24} color="#151515" />
             </Pressable>
-            <Text style={styles.cardTitle}>{displayDay(historyDate)}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Выбрать дату, ${displayDay(historyDate)}`}
+              onPress={() => setCalendarOpen(true)} style={styles.dateButton}>
+              <Ionicons name="calendar-outline" size={18} color="#151515" />
+              <Text style={styles.cardTitle}>{displayDay(historyDate)}</Text>
+            </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Следующий день" hitSlop={8}
               disabled={historyDate >= moscowToday()} onPress={() => setHistoryDate(moveDay(historyDate, 1))}>
               <Ionicons name="chevron-forward" size={24} color={historyDate >= moscowToday() ? '#a0a0a0' : '#151515'} />
@@ -408,21 +511,49 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
             </View>
           </View>)}
         </>}
-      </ScrollView>
-      {section !== 'history' && <View style={styles.footer}>
-        {section === 'orders' ? <>
-          <UiButton title="История заказов" variant="light" onPress={() => {
-            setHistoryDate(moscowToday());
-            setError('');
-            setSection('history');
-            void sellerApi.orders(token).then(setOrders).catch(() => setError('Не удалось обновить историю.'));
-          }} />
-          <UiButton title="Управление меню" disabled={!cafeteria} onPress={() => { setError(''); setSection('menu'); }} />
-        </> : <UiButton title="+ Добавить позицию" disabled={busy} onPress={() => setEditor({ count: '0', price: '' })} />}
+      </Animated.ScrollView>
+      {section === 'menu' && <View pointerEvents="box-none" style={styles.filterViewport}>
+        <Animated.View style={[styles.filters, filterMotion]} onLayout={(event) => setFiltersHeight(event.nativeEvent.layout.height)}>
+          <View style={styles.filterUpper} onLayout={(event) => upperHeight.set(event.nativeEvent.layout.height)}>
+            <Text style={styles.filterPlace}>{cafeteria?.title}</Text>
+            <SearchBar value={query} onChangeText={setQuery}
+              onFocusChange={(value) => { focused.set(value); if (value) hidden.set(0); }} />
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <CategoryChip name="Все" isSelected={category === undefined} onPress={() => setCategory(undefined)} />
+            {categories.map((group) => <CategoryChip key={group.id} name={group.name}
+              isSelected={group.id === category} onPress={() => setCategory(group.id)} />)}
+          </ScrollView>
+        </Animated.View>
       </View>}
+      </View>
+      {section === 'menu' && <View pointerEvents="box-none" style={[styles.addArea, { bottom: tabBarInset + 9 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Добавить позицию" disabled={busy || !cafeteria}
+          onPress={() => setEditor({ count: '0', price: '' })}
+          style={[styles.addButton, (busy || !cafeteria) && styles.disabled]}>
+          <Ionicons name="add" size={27} color="#fff" />
+        </Pressable>
+      </View>}
+      </SafeAreaView>
+      </SellerSurface>
+      <FloatingTabBar tabs={sellerTabs} active={section} blurTarget={supportsAndroidBlur ? blurTarget : undefined}
+        onSelect={(next) => {
+          if (next === section) return;
+          hidden.set(0);
+          previousY.set(0);
+          focused.set(false);
+          setError('');
+          setSection(next);
+          if (next === 'history') {
+            setHistoryDate(moscowToday());
+            void sellerApi.orders(token).then(setOrders).catch(() => setError('Не удалось обновить историю.'));
+          }
+        }} />
       <Modal visible={!!editor} animationType="slide" transparent onRequestClose={() => { if (!busy) setEditor(undefined); }}>
+        <GestureHandlerRootView style={styles.gestureRoot}>
         {editor && <SafeAreaView style={styles.overlay}>
-          <View style={styles.sheet}>
+          <GestureDetector gesture={sheetGesture} touchAction={editingProduct ? 'none' : 'auto'}>
+          <Animated.View style={[styles.sheet, sheetMotion]}>
             <Text style={styles.heading}>{editor.positionId ? 'Изменить позицию' : 'Добавить позицию'}</Text>
             {editor.product
               ? <Text style={styles.cardTitle}>{editor.product.name}</Text>
@@ -437,10 +568,52 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
               value={editor.count} editable={!busy} onChangeText={(count) => setEditor({ ...editor, count })} />
             <UiButton title="Сохранить" disabled={busy || !editor.product} onPress={savePosition} />
             <UiButton title="Закрыть" variant="light" disabled={busy} onPress={() => setEditor(undefined)} />
-          </View>
+          </Animated.View>
+          </GestureDetector>
         </SafeAreaView>}
+        </GestureHandlerRootView>
       </Modal>
-    </SafeAreaView>
+      {calendarOpen && <HistoryCalendar selected={historyDate} onClose={() => setCalendarOpen(false)}
+        onSelect={(day) => { setHistoryDate(day); setCalendarOpen(false); }} />}
+    </View>
+  );
+}
+
+const shiftTimeOptions = Array.from({ length: 96 }, (_, index) =>
+  `${String(Math.floor(index / 4)).padStart(2, '0')}:${String((index % 4) * 15).padStart(2, '0')}`);
+const timeOptionHeight = 42;
+
+function ShiftTimePicker({ label, value, expanded, controlHeight, disabled, onToggle, onSelect }: {
+  label: string;
+  value: string;
+  expanded: boolean;
+  controlHeight: number;
+  disabled: boolean;
+  onToggle: () => void;
+  onSelect: (value: string) => void;
+}) {
+  return (
+    <View style={styles.welcomeTimeColumn}>
+      <Text style={styles.darkText}>{label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label} смены, ${value}`}
+        aria-expanded={expanded} disabled={disabled} onPress={onToggle}
+        style={[styles.welcomeSelector, { minHeight: controlHeight, borderRadius: 12 }]}>
+        <Text style={styles.place}>{value}</Text>
+        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={15} color="#737373" />
+      </Pressable>
+      {expanded && <View style={styles.timeDropdown}>
+        <FlatList data={shiftTimeOptions} keyExtractor={(item) => item} nestedScrollEnabled
+          initialScrollIndex={Math.max(0, shiftTimeOptions.indexOf(value) - 2)}
+          getItemLayout={(_, index) => ({ index, length: timeOptionHeight, offset: index * timeOptionHeight })}
+          renderItem={({ item }) => (
+            <Pressable accessibilityRole="button" aria-selected={item === value} onPress={() => onSelect(item)}
+              style={[styles.timeOption, item === value && styles.welcomeDropdownSelected]}>
+              <Text style={styles.place}>{item}</Text>
+              {item === value && <Ionicons name="checkmark" size={17} color="#e00000" />}
+            </Pressable>
+          )} />
+      </View>}
+    </View>
   );
 }
 
@@ -459,6 +632,65 @@ function moveDay(day: string, delta: number) {
 
 function displayDay(day: string) {
   return day.split('-').reverse().join('.');
+}
+
+const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const monthFormat = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+function HistoryCalendar({ selected, onSelect, onClose }: {
+  selected: string;
+  onSelect: (date: string) => void;
+  onClose: () => void;
+}) {
+  const [month, setMonth] = useState(() => `${selected.slice(0, 7)}-01`);
+  const today = moscowToday();
+  const first = new Date(`${month}T12:00:00Z`);
+  const leading = (first.getUTCDay() + 6) % 7;
+  const next = new Date(first);
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  const dayCount = new Date(next.getTime() - 86400000).getUTCDate();
+
+  function changeMonth(delta: number) {
+    const date = new Date(first);
+    date.setUTCMonth(date.getUTCMonth() + delta);
+    setMonth(date.toISOString().slice(0, 10));
+  }
+
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.calendarBackdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} />
+        <View style={styles.calendar} accessibilityViewIsModal>
+          <View style={styles.historyDate}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Предыдущий месяц" hitSlop={8} onPress={() => changeMonth(-1)}>
+              <Ionicons name="chevron-back" size={22} color="#151515" />
+            </Pressable>
+            <Text accessibilityRole="header" style={styles.calendarMonth}>{monthFormat.format(first)}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Следующий месяц" hitSlop={8}
+              disabled={month.slice(0, 7) >= today.slice(0, 7)} onPress={() => changeMonth(1)}>
+              <Ionicons name="chevron-forward" size={22} color={month.slice(0, 7) >= today.slice(0, 7) ? '#aaa' : '#151515'} />
+            </Pressable>
+          </View>
+          <View style={styles.calendarGrid}>
+            {weekdays.map((day) => <Text key={day} style={[styles.calendarCell, styles.calendarWeekday]}>{day}</Text>)}
+            {Array.from({ length: leading }, (_, index) => <View key={`blank-${index}`} style={styles.calendarCell} />)}
+            {Array.from({ length: dayCount }, (_, index) => {
+              const date = moveDay(month, index);
+              return (
+                <Pressable key={date} style={styles.calendarCell} accessibilityRole="button"
+                  accessibilityLabel={displayDay(date)} aria-selected={date === selected}
+                  disabled={date > today} onPress={() => onSelect(date)}>
+                  <Text style={[styles.calendarDay, date === selected && styles.calendarSelected,
+                    date > today && styles.calendarFuture]}>{index + 1}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <UiButton title="Закрыть" variant="light" onPress={onClose} />
+        </View>
+      </View>
+    </Modal>
+  );
 }
 
 function totalInKopecks(order: SellerOrder) {
@@ -509,15 +741,39 @@ const styles = StyleSheet.create({
   welcomeAction: { backgroundColor: '#f00000', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   welcomeActionText: { color: '#fff', fontWeight: '700', textAlign: 'center' },
   welcomeFeedback: { marginTop: 10, textAlign: 'center' },
+  welcomeLogout: { alignSelf: 'flex-end', marginRight: 20, padding: 8, marginBottom: -39, zIndex: 5 },
+  welcomeTimes: { flexDirection: 'row', gap: 10, marginTop: 14, zIndex: 2 },
+  welcomeTimeColumn: { flex: 1, minWidth: 0, gap: 5 },
+  timeDropdown: { height: timeOptionHeight * 4 + 10, padding: 5, borderRadius: 12,
+    backgroundColor: '#fff', borderWidth: 1, borderColor: '#e8e8e8', ...Shadows.popover },
+  timeOption: { height: timeOptionHeight, paddingHorizontal: 10, borderRadius: 8,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  shiftActions: { paddingHorizontal: 16, paddingTop: 8 },
+  shiftTimes: { flexDirection: 'row', gap: 8 },
+  shiftActionButton: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: 12 },
   historyDate: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10 },
+  dateButton: { flexDirection: 'row', alignItems: 'center', gap: 7, padding: 6 },
+  calendarBackdrop: { flex: 1, backgroundColor: '#0004', justifyContent: 'center', alignItems: 'center', padding: 18 },
+  calendar: { width: '100%', maxWidth: 384, backgroundColor: '#fff', borderRadius: 20, padding: 12, gap: 10 },
+  calendarMonth: { color: '#151515', fontSize: 16, fontWeight: '700' },
+  calendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  calendarCell: { width: '14.285%', minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  calendarWeekday: { color: '#656565', textAlign: 'center', lineHeight: 40 },
+  calendarDay: { width: 32, lineHeight: 32, textAlign: 'center', color: '#151515', borderRadius: 16, overflow: 'hidden' },
+  calendarSelected: { backgroundColor: '#e6373b', color: '#fff', fontWeight: '700' },
+  calendarFuture: { color: '#aaa' },
   acceptingText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  breakText: { color: '#332500' },
   acceptingHighlight: {
     position: 'absolute', right: -15, top: -13, width: 43, height: 80,
     backgroundColor: 'rgba(27, 249, 118, 0.25)', transform: [{ skewX: '-27deg' }],
   },
   tabs: { flexDirection: 'row', justifyContent: 'space-between', gap: 6, padding: 14, borderBottomWidth: 3, borderBottomColor: '#ff4a4c' },
-  filters: { paddingHorizontal: 16, paddingBottom: 12, gap: 12, borderBottomWidth: 3, borderBottomColor: '#ff4a4c' },
-  chips: { gap: 8 },
+  filterViewport: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
+  filters: { paddingHorizontal: 16, paddingBottom: 16, backgroundColor: '#fff',
+    borderBottomLeftRadius: 24, borderBottomRightRadius: 24, ...Shadows.header },
+  filterUpper: { gap: 8, paddingBottom: 8 },
+  filterPlace: { fontSize: 18, fontWeight: '600', color: '#151515', textAlign: 'center' },
   content: { flex: 1, backgroundColor: '#f9f9f9' },
   list: { padding: 16, gap: 12 },
   card: { backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 8 },
@@ -535,9 +791,12 @@ const styles = StyleSheet.create({
   picture: { width: '29%', minHeight: 94, borderRadius: 12, backgroundColor: '#f1f1f1', justifyContent: 'center', alignItems: 'center' },
   disabled: { opacity: 0.45 },
   input: { padding: 12, borderRadius: 12, backgroundColor: '#f1f1f1', color: '#151515' },
-  footer: { padding: 14, backgroundColor: '#fff', gap: 8 },
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' },
+  addArea: { position: 'absolute', right: 18 },
+  addButton: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#e6373b',
+    alignItems: 'center', justifyContent: 'center', ...Shadows.popover },
+  overlay: { flex: 1, justifyContent: 'flex-end' },
   sheet: { gap: 12, padding: 20, backgroundColor: '#fff', borderTopLeftRadius: 22, borderTopRightRadius: 22 },
+  gestureRoot: { flex: 1 },
   productPicker: { maxHeight: 220 },
   pick: { paddingVertical: 12, borderBottomWidth: 1, borderColor: '#eee' },
 });

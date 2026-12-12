@@ -2,7 +2,7 @@ import { BlurView } from 'expo-blur';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { getMenuPositions } from '@/api/menu';
 import { Product, ProductCard } from '@/components/product-card';
@@ -13,14 +13,12 @@ import { Category } from '@/components/top-layout/categories-bar';
 import { CategoryHeadingStyle, TopLayout } from '@/components/top-layout/top-layout';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
+import { useCollapsingHeader } from '@/hooks/use-collapsing-header';
 type CatalogRow = { key: string; title: string } | { key: string; products: Product[] };
 
 export default function HomeScreen() {
   const [headerHeight, setHeaderHeight] = useState(0);
-  const hidden = useSharedValue(0);
-  const upperHeight = useSharedValue(0);
-  const previousY = useSharedValue(0);
-  const focused = useSharedValue(false);
+  const { hidden, upperHeight, previousY, focused, onScroll } = useCollapsingHeader();
   const list = useRef<FlatList<CatalogRow>>(null);
 
   function resetScroll() {
@@ -29,12 +27,6 @@ export default function HomeScreen() {
     hidden.set(0);
   }
 
-  const onScroll = useAnimatedScrollHandler((event) => {
-    const y = Math.max(0, Math.min(event.contentOffset.y, event.contentSize.height - event.layoutMeasurement.height));
-    const delta = y - previousY.get();
-    previousY.set(y);
-    hidden.set(y === 0 || focused.get() ? 0 : Math.max(0, Math.min(upperHeight.get(), hidden.get() + delta)));
-  });
   const tabBarInset = useTabBarInset();
   const [rows, setRows] = useState<CatalogRow[]>([]);
   const [categories, setCategories] = useState<Category[]>();
@@ -44,6 +36,8 @@ export default function HomeScreen() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const [bufet, setBufet] = useState<Bufet | null>(null);
+  const bufetId = bufet?.id;
+  const bufetName = bufet?.name;
   const [categoryId, setCategoryId] = useState<Category['id'] | undefined>(undefined);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -55,7 +49,7 @@ export default function HomeScreen() {
   }, [search]);
 
   useEffect(() => {
-    if (!bufet || !categories) return;
+    if (bufetId === undefined || !categories) return;
 
     let cancelled = false;
 
@@ -63,7 +57,7 @@ export default function HomeScreen() {
     const filters = groups.length ? groups : [{ id: categoryId, name: '' }];
     Promise.all(filters.map(async (category) => ({
       category,
-      products: await getMenuPositions(bufet.id, { query: debouncedSearch, categoryId: category.id }),
+      products: await getMenuPositions(bufetId, { query: debouncedSearch, categoryId: category.id }),
     })))
       .then((data) => {
         if (cancelled) return;
@@ -73,7 +67,7 @@ export default function HomeScreen() {
           if (category.name) next.push({ key: `heading-${category.id}`, title: category.name });
           for (let index = 0; index < products.length; index += 2) {
             next.push({ key: `row-${products[index].id}`,
-              products: products.slice(index, index + 2).map((product) => ({ ...product, cafeteriaName: bufet.name })) });
+              products: products.slice(index, index + 2).map((product) => ({ ...product, cafeteriaName: bufetName })) });
           }
         }
         setRows(next);
@@ -91,7 +85,7 @@ export default function HomeScreen() {
     return () => {
       cancelled = true;
     };
-  }, [bufet, categories, categoryId, debouncedSearch, reloadKey]);
+  }, [bufetId, bufetName, categories, categoryId, debouncedSearch, reloadKey]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -146,6 +140,8 @@ export default function HomeScreen() {
       <ProductDetailModal
         product={selectedProduct}
         visible={!!selectedProduct}
+        unavailableReason={bufet?.status === 'break' ? 'Буфет на перерыве'
+          : bufet?.status === 'closed' ? 'Буфет не работает' : undefined}
         onClose={() => setSelectedProduct(null)}
       />
     </ThemedView>

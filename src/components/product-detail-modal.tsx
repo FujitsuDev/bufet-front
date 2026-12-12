@@ -1,27 +1,31 @@
 import * as Haptics from 'expo-haptics'; // по желанию
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
-  Animated,
   Dimensions,
   Image,
   Modal,
-  PanResponder,
   Pressable,
   StyleSheet,
   TouchableOpacity,
-  View,
 } from 'react-native';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
+import { getBufets } from '@/api/bufets';
 import { Product } from '@/components/product-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { UiButton } from '@/components/ui-button';
+import { ButtonAccent, Spacing } from '@/constants/theme';
 import { useBasket } from '@/context/BasketContext'; // 1. Импортируем хук
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
 interface ProductDetailModalProps {
+  unavailableReason?: string;
   product: Product | null;
   visible: boolean;
   onClose: () => void;
@@ -31,71 +35,69 @@ interface ProductDetailModalProps {
 export function ProductDetailModal({
                                      product,
                                      visible,
+                                     unavailableReason,
                                      onClose,
                                      onAddToCart,
                                    }: ProductDetailModalProps) {
   const [quantity, setQuantity] = useState<number>(1);
-  const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+  const [availabilityError, setAvailabilityError] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const pendingCheck = useRef<AbortController | null>(null);
+  const slideOffset = useSharedValue(SCREEN_HEIGHT);
+  const { bottom } = useSafeAreaInsets();
 
   const { addToBasket } = useBasket();
 
+  useEffect(() => () => {
+    pendingCheck.current?.abort();
+    pendingCheck.current = null;
+  }, [visible, product?.id]);
+
+  useEffect(() => {
+    if (closing) {
+      pendingCheck.current?.abort();
+      pendingCheck.current = null;
+    }
+  }, [closing]);
+
   useEffect(() => {
     if (visible) {
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 220,
-        useNativeDriver: true,
-      }).start();
+      slideOffset.set(withTiming(0, { duration: 220 }));
     } else {
-      slideAnim.setValue(SCREEN_HEIGHT);
+      slideOffset.set(SCREEN_HEIGHT);
     }
-  }, [visible]);
+  }, [slideOffset, visible]);
 
-  const handleClose = () => {
-    Animated.timing(slideAnim, {
-      toValue: SCREEN_HEIGHT,
-      duration: 180,
-      useNativeDriver: true,
-    }).start(() => {
-      onClose();
-      setQuantity(1);
+  const finishClose = useCallback(() => {
+    onClose();
+    setQuantity(1);
+    setClosing(false);
+  }, [onClose]);
+
+  const handleClose = useCallback(() => {
+    if (closing) return;
+    setClosing(true);
+    setChecking(false);
+    setAvailabilityError('');
+    slideOffset.set(withTiming(SCREEN_HEIGHT, { duration: 180 }, (finished) => {
+      if (finished) scheduleOnRN(finishClose);
+    }));
+  }, [closing, finishClose, slideOffset]);
+
+  const swipe = Gesture.Pan().enabled(!closing).activeOffsetY(8).failOffsetX([-18, 18])
+    .onUpdate(({ translationY }) => slideOffset.set(Math.max(0, translationY)))
+    .onEnd(({ translationY, velocityY }) => {
+      if (translationY > 64 || (translationY > 16 && velocityY > 550)) {
+        scheduleOnRN(handleClose);
+      } else {
+        slideOffset.set(withTiming(0, { duration: 160 }));
+      }
+    })
+    .onFinalize((_, success) => {
+      if (!success && !closing) slideOffset.set(withTiming(0, { duration: 160 }));
     });
-  };
-
-  // PanResponder создаётся один раз, поэтому, чтобы он не "застрял" на старой
-  // версии handleClose, храним актуальную версию в ref.
-  const handleCloseRef = useRef(handleClose);
-  handleCloseRef.current = handleClose;
-
-  const springBack = () => {
-    Animated.spring(slideAnim, {
-      toValue: 0,
-      useNativeDriver: true,
-      bounciness: 4,
-    }).start();
-  };
-
-  const panResponder = useRef(
-      PanResponder.create({
-        // Жест привязан только к верхней зоне (ручке), поэтому забираем его сразу
-        // при касании. Кнопки ниже это не затрагивает.
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderMove: (_, g) => {
-          // Вверх шторку не тянем, только вниз
-          slideAnim.setValue(Math.max(0, g.dy));
-        },
-        onPanResponderRelease: (_, g) => {
-          // Закрываем, если оттянули достаточно далеко или смахнули быстро
-          if (g.dy > 120 || g.vy > 0.8) {
-            handleCloseRef.current();
-          } else {
-            springBack();
-          }
-        },
-        onPanResponderTerminate: springBack,
-      })
-  ).current;
+  const sheetMotion = useAnimatedStyle(() => ({ transform: [{ translateY: slideOffset.get() }] }));
 
   if (!product) return null;
 
@@ -109,7 +111,29 @@ export function ProductDetailModal({
     setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
   };
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
+    if (unavailableReason || closing || pendingCheck.current) return;
+    const request = new AbortController();
+    pendingCheck.current = request;
+    setChecking(true);
+    setAvailabilityError('');
+    try {
+      const cafeterias = await getBufets(request.signal);
+      if (request.signal.aborted) return;
+      const cafeteria = cafeterias.find((item) => String(item.id) === String(product.cafeteriaId));
+      if (cafeteria?.status !== 'open') {
+        setAvailabilityError(cafeteria?.status === 'break' ? 'Буфет на перерыве' : 'Буфет не работает');
+        return;
+      }
+    } catch {
+      if (!request.signal.aborted) setAvailabilityError('Не удалось проверить, работает ли буфет.');
+      return;
+    } finally {
+      if (pendingCheck.current === request) {
+        pendingCheck.current = null;
+        setChecking(false);
+      }
+    }
     const error = addToBasket(product, quantity);
     if (error) {
       Alert.alert('Корзина', error);
@@ -130,19 +154,11 @@ export function ProductDetailModal({
           animationType="none"
           onRequestClose={handleClose}
       >
-        <View style={styles.overlay}>
+        <GestureHandlerRootView style={styles.overlay}>
           {/* Затемнённый фон: тап по нему закрывает шторку */}
           <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
-            <Animated.View
-                style={[
-                  styles.sheetContainer,
-                  { transform: [{ translateY: slideAnim }] },
-                ]}
-            >
-              {/* Зона захвата: за неё тянем шторку вниз. Выше самой полоски, чтобы удобно попадать пальцем */}
-              <View {...panResponder.panHandlers} style={styles.dragArea}>
-                <ThemedView style={styles.handleBar} />
-              </View>
+          <GestureDetector gesture={swipe} touchAction="none">
+            <Animated.View style={[styles.sheetContainer, { paddingBottom: Math.max(bottom, Spacing.four) }, sheetMotion]}>
 
               <Image
                   source={
@@ -165,7 +181,10 @@ export function ProductDetailModal({
 
                 <ThemedView style={styles.counter}>
                   <TouchableOpacity
-                      style={styles.counterBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel="Уменьшить количество"
+                      disabled={quantity <= 1}
+                      style={[styles.counterBtn, quantity <= 1 && styles.counterDisabled]}
                       onPress={handleDecrement}
                   >
                     <ThemedText style={styles.counterBtnText}>−</ThemedText>
@@ -176,27 +195,23 @@ export function ProductDetailModal({
                   </ThemedText>
 
                   <TouchableOpacity
-                      style={[styles.counterBtn, styles.incrementBtn]}
+                      accessibilityRole="button"
+                      accessibilityLabel="Увеличить количество"
+                      style={styles.counterBtn}
                       onPress={handleIncrement}
                   >
-                    <ThemedText style={styles.incrementBtnText}>+</ThemedText>
+                    <ThemedText style={styles.counterBtnText}>+</ThemedText>
                   </TouchableOpacity>
                 </ThemedView>
               </ThemedView>
 
-              <Pressable
-                  style={({ pressed }) => [
-                    styles.addButton,
-                    pressed && styles.buttonPressed,
-                  ]}
-                  onPress={handleAdd}
-              >
-                <ThemedText style={styles.addButtonText}>
-                  Добавить в корзину
-                </ThemedText>
-              </Pressable>
+              <UiButton title={unavailableReason ?? (checking ? 'Проверяем…' : 'Добавить в корзину')}
+                disabled={!!unavailableReason || checking || closing} style={styles.addButton}
+                onPress={() => void handleAdd()} />
+              {!!availabilityError && <ThemedText accessibilityRole="alert">{availabilityError}</ThemedText>}
             </Animated.View>
-        </View>
+          </GestureDetector>
+        </GestureHandlerRootView>
       </Modal>
   );
 }
@@ -212,25 +227,9 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.four,
+    paddingTop: Spacing.three,
     alignItems: 'center',
     width: '100%',
-  },
-  dragArea: {
-    alignSelf: 'stretch',
-    // растягиваем на всю ширину шторки (компенсируем её боковые отступы)
-    marginHorizontal: -Spacing.three,
-    height: 40,
-    marginTop: -Spacing.two,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  handleBar: {
-    width: 40,
-    height: 4,
-    backgroundColor: '#E0E0E0',
-    borderRadius: 2,
   },
   image: {
     width: '100%',
@@ -267,41 +266,21 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#FF6B6B',
+    borderColor: ButtonAccent,
+    backgroundColor: '#fff5f5',
     alignItems: 'center',
     justifyContent: 'center',
   },
   counterBtnText: {
     fontSize: 18,
-    color: '#FF6B6B',
+    color: ButtonAccent,
     lineHeight: 20,
   },
-  incrementBtn: {
-    backgroundColor: '#FFF0F0',
-  },
-  incrementBtnText: {
-    fontSize: 18,
-    color: '#FF6B6B',
-    lineHeight: 20,
-  },
+  counterDisabled: { opacity: 0.45 },
   quantityText: {
     fontSize: 16,
     minWidth: 20,
     textAlign: 'center',
   },
-  addButton: {
-    backgroundColor: '#FF6542',
-    width: '100%',
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: 'center',
-  },
-  buttonPressed: {
-    opacity: 0.85,
-  },
-  addButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
+  addButton: { width: '100%' },
 });

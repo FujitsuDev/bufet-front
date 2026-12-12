@@ -7,6 +7,8 @@ export interface SellerCafeteria {
   id: number;
   title: string;
   active: boolean;
+  onBreak: boolean;
+  shift: { startsAt: string; endsAt: string } | null;
 }
 
 export type OrderStatus = 'NOT_PAID' | 'PAID' | 'ACCEPTED' | 'READY' | 'DONE' | 'CANCELLED';
@@ -54,6 +56,13 @@ async function allPages<T>(token: string, path: string, params: QueryParams = {}
 }
 
 export const sellerApi = {
+  openShift: (token: string, startsAt: string, endsAt: string) =>
+    authenticated<void>(token, `${sellerPath}/shift`, {
+      method: 'PUT', body: JSON.stringify({ startsAt, endsAt }),
+    }),
+  endShift: (token: string) => authenticated<void>(token, `${sellerPath}/shift`, { method: 'DELETE' }),
+  setBreak: (token: string, active: boolean) =>
+    authenticated<void>(token, `${sellerPath}/break?active=${active}`, { method: 'PATCH' }),
   cafeteria: (token: string) => authenticated<SellerCafeteria>(token, sellerPath),
   switchStatus: (token: string, active: boolean) =>
     authenticated<void>(token, `${sellerPath}/switch-status?newActiveState=${active}`, { method: 'PATCH' }),

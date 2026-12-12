@@ -94,8 +94,8 @@ export default function ProfileScreen() {
           <Image source={require('@/assets/bufet/profile-avatar.png')} style={styles.avatar} resizeMode="cover" />
           <View style={styles.accountInfo}>
             <Text style={[styles.name, semibold]}>{name ?? 'Профиль'}</Text>
-            {!!profile?.preferred_username && <Text style={[styles.accountMeta, semibold]}>@{profile.preferred_username}</Text>}
-            {orderCount !== undefined && <Text style={[styles.accountMeta, styles.count, semibold]}>
+            {!!profile?.preferred_username && <Text style={[styles.accountMeta, regular]}>@{profile.preferred_username}</Text>}
+            {orderCount !== undefined && <Text style={[styles.accountMeta, styles.count, regular]}>
               {orderCount} {orderLabel(orderCount)}
             </Text>}
             {profileError && <Text style={[styles.message, regular]}>Не удалось загрузить данные профиля.</Text>}
@@ -169,13 +169,12 @@ const styles = StyleSheet.create({
   bold: { fontFamily: 'Inter_700Bold', fontWeight: 'normal' },
   logout: { width: 36, minHeight: 29, alignItems: 'center', justifyContent: 'center' },
   logoutIcon: { width: 18, height: 18 },
-  account: { ...card, minHeight: 155, flexDirection: 'row', alignItems: 'center',
-    paddingLeft: '9.6%', paddingRight: 13, gap: 18, marginBottom: 18 },
-  avatar: { width: 108, height: 104, borderRadius: 54 },
-  accountInfo: { flex: 1, minWidth: 0, gap: 3 },
-  name: { fontSize: 18, lineHeight: 22, fontWeight: '600', color: '#000' },
-  accountMeta: { fontSize: 18, lineHeight: 22, fontWeight: '600', color: '#999' },
-  count: { marginTop: 7 },
+  account: { alignItems: 'center', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 18, gap: 16, marginBottom: 12 },
+  avatar: { width: 108, height: 108, borderRadius: 54 },
+  accountInfo: { width: '100%', alignItems: 'center', gap: 4 },
+  name: { fontSize: 24, lineHeight: 30, fontWeight: '600', color: '#151515', textAlign: 'center' },
+  accountMeta: { fontSize: 15, lineHeight: 20, color: '#737373', textAlign: 'center' },
+  count: { fontSize: 13, lineHeight: 18, marginTop: 4 },
   history: { paddingTop: 13, paddingBottom: 12 },
   historyTitle: { color: '#000', fontSize: 20, lineHeight: 24, fontWeight: '700' },
   groups: { marginTop: 22, gap: 12 },
