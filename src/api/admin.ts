@@ -29,7 +29,7 @@ const path = '/admin/users';
 const authHeaders = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 export const adminApi = {
-  list(token: string, filters: { query: string; role?: Role; enabled?: boolean; page: number }, signal: AbortSignal) {
+  list(token: string, filters: { query: string; role?: Role; enabled?: boolean; page: number; size?: number }, signal: AbortSignal) {
     return request<AccountPage>(path + buildQuery(filters), { headers: authHeaders(token), signal });
   },
   create(token: string, account: AccountInput) {
@@ -41,5 +41,42 @@ export const adminApi = {
     return request<Account>(`${path}/${id}`, {
       method: 'PATCH', body: JSON.stringify(change), headers: authHeaders(token),
     });
+  },
+};
+
+export interface CafeteriaSeller {
+  id: string;
+  username: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  available: boolean;
+}
+
+export interface AdminCafeteria {
+  id: number;
+  title: string | null;
+  address: string | null;
+  active: boolean;
+  sellers: CafeteriaSeller[];
+}
+
+const cafeteriasPath = '/admin/cafeterias';
+
+export const adminCafeterias = {
+  list(token: string, signal: AbortSignal) {
+    return request<AdminCafeteria[]>(cafeteriasPath, { headers: authHeaders(token), signal });
+  },
+  create(token: string, title: string, address: string) {
+    return request<void>(cafeteriasPath, {
+      method: 'POST', headers: authHeaders(token), body: JSON.stringify({ title, address }),
+    });
+  },
+  assignSellers(token: string, id: number, sellerIds: string[]) {
+    return request<void>(`${cafeteriasPath}/${id}/sellers`, {
+      method: 'PUT', headers: authHeaders(token), body: JSON.stringify({ sellerIds }),
+    });
+  },
+  remove(token: string, id: number) {
+    return request<void>(`${cafeteriasPath}/${id}`, { method: 'DELETE', headers: authHeaders(token) });
   },
 };

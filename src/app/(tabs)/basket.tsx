@@ -19,10 +19,12 @@ import { ApiError } from '@/api/client';
 import { getMenuPositions } from '@/api/menu';
 import { clientOrders, money } from '@/api/orders';
 import { useAuth } from '@/context/AuthContext';
-import { BottomTabInset, CafeteriaTitle, TabCardInsets } from '@/constants/theme';
+import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
+import { CafeteriaTitle, TabCardInsets } from '@/constants/theme';
 import { useBasket } from '@/context/BasketContext';
 
 export default function BasketScreen() {
+  const tabBarInset = useTabBarInset();
   const {
     items, updateQuantity, removeFromBasket, totalAmount, checkoutKey, forgetCheckoutKey,
     checkoutBusy, setCheckoutBusy, refreshPricesAndStock, clearBasket,
@@ -71,7 +73,7 @@ export default function BasketScreen() {
   }
 
   return (
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { paddingBottom: tabBarInset }]}>
         <TabPageHeader title="Корзина" />
         <View style={styles.content}>
           <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -184,7 +186,7 @@ const styles = StyleSheet.create({
   footer: {
     ...TabCardInsets,
     paddingTop: 20,
-    paddingBottom: BottomTabInset + 10, // Отступ снизу, чтобы кнопка поднималась над нижним таббаром
+    paddingBottom: 10,
     borderTopWidth: 1,
     borderColor: '#EFEFEF',
     borderStyle: 'dashed',

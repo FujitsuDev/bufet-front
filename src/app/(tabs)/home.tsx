@@ -10,10 +10,12 @@ import { ThemedView } from '@/components/themed-view';
 import { Bufet } from '@/components/top-layout/bufet-selector';
 import { Category } from '@/components/top-layout/categories-bar';
 import { TopLayout } from '@/components/top-layout/top-layout';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 
 
 export default function HomeScreen() {
+  const tabBarInset = useTabBarInset();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -92,7 +94,7 @@ export default function HomeScreen() {
             numColumns={2}
             columnWrapperStyle={styles.row}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={{ paddingBottom: tabBarInset + Spacing.four }}
             style={styles.list}
             refreshControl={
               <RefreshControl
@@ -145,8 +147,5 @@ const styles = StyleSheet.create({
   },
   row: {
     justifyContent: 'space-between',
-  },
-  listContent: {
-    paddingBottom: BottomTabInset + Spacing.four,
   },
 });

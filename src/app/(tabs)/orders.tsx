@@ -14,6 +14,7 @@ import type { Product } from '@/components/product-card';
 import { UiButton } from '@/components/ui-button';
 import { CafeteriaTitle, Shadows, TabCardInsets } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
+import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 
 type DraftLine = OrderItemInput & { productName: string; pricePerUnit: number };
 type Editor = { orderId: number; cafeteriaId: number; lines: DraftLine[]; menu: Product[] };
@@ -23,6 +24,7 @@ function editable(order: ClientOrder) {
 }
 
 export default function OrdersScreen() {
+  const tabBarInset = useTabBarInset();
   const { accessToken } = useAuth();
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_600SemiBold });
   const [cafeterias, setCafeterias] = useState<Awaited<ReturnType<typeof getBufets>>>([]);
@@ -134,7 +136,7 @@ export default function OrdersScreen() {
       <TabPageHeader title="Мои заказы" />
       <View style={styles.screen}>
         <ScrollView
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[TabCardInsets, { paddingBottom: tabBarInset + 18 }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         >
           {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
@@ -224,7 +226,6 @@ export default function OrdersScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#f9f9f9' },
   screen: { flex: 1, alignSelf: 'center', width: '100%', maxWidth: 430 },
-  list: { ...TabCardInsets, paddingBottom: 90 },
   regular: { fontFamily: 'Inter_400Regular' },
   semibold: { fontFamily: 'Inter_600SemiBold', fontWeight: 'normal' },
   heading: { fontSize: 24, lineHeight: 29, color: '#000', marginBottom: 42 },

@@ -1,18 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
+  ActivityIndicator, Pressable, ScrollView,
   StyleSheet, Text, TextInput, useWindowDimensions, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { adminApi, roleLabels, type Account, type AccountInput, type Role } from '@/api/admin';
 import { ApiError } from '@/api/client';
-import { TabPageHeader } from '@/components/tab-page-header';
+import { AdminDialog } from '@/components/admin-dialog';
+import { AdminPageHeader } from '@/components/admin-page-header';
 import { UiButton } from '@/components/ui-button';
 import { Colors, MaxContentWidth, Shadows, TabCardInsets } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
+import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 
 const roles: Role[] = ['CLIENT', 'SELLER', 'ADMIN'];
 const statuses = [
@@ -40,15 +41,14 @@ function accountError(error: unknown, fallback: string) {
   return fallback;
 }
 
-export default function AdminRoute() {
-  const { accessToken, role, restoring, logout, userId } = useAuth();
-  if (restoring) return null;
-  if (!accessToken) return <Redirect href="/auth" />;
-  if (role !== 'ADMIN') return <Redirect href="/" />;
-  return <AdminUsers token={accessToken} onLogout={logout} userId={userId} />;
+export default function AdminUsersRoute() {
+  const { accessToken, userId } = useAuth();
+  if (!accessToken) return null;
+  return <AdminUsers token={accessToken} userId={userId} />;
 }
 
-function AdminUsers({ token, onLogout, userId }: { token: string; onLogout: () => void; userId?: string }) {
+function AdminUsers({ token, userId }: { token: string; userId?: string }) {
+  const tabBarInset = useTabBarInset();
   const { width } = useWindowDimensions();
   const wide = width >= 700;
   const [query, setQuery] = useState('');
@@ -85,14 +85,10 @@ function AdminUsers({ token, onLogout, userId }: { token: string; onLogout: () =
 
   const resultPage = current?.data?.page;
   return (
-    <SafeAreaView style={styles.screen}>
-      <TabPageHeader title="Пользователи" maxWidth={MaxContentWidth} action={
-        <Pressable accessibilityRole="button" accessibilityLabel="Выйти" hitSlop={8}
-          onPress={onLogout} style={styles.iconButton}>
-          <Ionicons name="log-out-outline" size={23} color="#161616" />
-        </Pressable>
-      } />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+      <AdminPageHeader title="Пользователи" />
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarInset + 18 }]}
+        keyboardShouldPersistTaps="handled">
         <View style={styles.filters}>
           <View style={[styles.toolbar, wide && styles.wideToolbar]}>
             <View style={[styles.search, wide && styles.wideSearch]}>
@@ -267,64 +263,51 @@ function AccountEditor({ editor, token, onClose, onSaved }: {
 
   const statusAction = account?.enabled ? 'Заблокировать' : 'Разблокировать';
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={() => { if (!saving.current) onClose(); }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-        <View style={styles.dialog} accessibilityViewIsModal>
-          <View style={styles.dialogHeader}>
-            <Text accessibilityRole="header" style={styles.dialogTitle}>
-              {confirm ? `${statusAction} аккаунт?` : account ? 'Управление аккаунтом' : 'Создать аккаунт'}
-            </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" disabled={busy}
-              hitSlop={8} onPress={onClose} style={styles.iconButton}>
-              <Ionicons name="close" size={24} color="#161616" />
-            </Pressable>
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.dialogBody}>
-            {account ? (
-              <>
-                <Text style={styles.name}>{account.firstName} {account.lastName}</Text>
-                <Text style={styles.muted}>@{account.username}</Text>
-                {confirm ? (
-                  <>
-                    <Text style={styles.label}>
-                      {account.enabled ? 'Пользователь потеряет доступ к приложению.' : 'Пользователь снова сможет войти.'}
-                    </Text>
-                    <UiButton title={statusAction} disabled={busy} onPress={() => void save('status')} />
-                    <UiButton title="Назад" variant="light" disabled={busy} onPress={() => { setError(''); setConfirm(false); }} />
-                  </>
-                ) : (
-                  <>
-                    <Text style={styles.label}>Роль</Text>
-                    <RoleButtons value={role} disabled={busy} onChange={setRole} />
-                    <UiButton title="Сохранить роль" disabled={busy || !role || role === account.role}
-                      onPress={() => void save('role')} />
-                    <UiButton title={statusAction} variant="soft" disabled={busy} onPress={() => { setError(''); setConfirm(true); }} />
-                  </>
-                )}
-              </>
-            ) : (
-              <>
-                {fields.map(({ key, label }) => (
-                  <View key={key} style={styles.field}>
-                    <Text style={styles.label}>{label}</Text>
-                    <TextInput accessibilityLabel={label} value={form[key]} editable={!busy}
-                      onChangeText={(value) => setForm((previous) => ({ ...previous, [key]: value }))}
-                      maxLength={255} secureTextEntry={key === 'password'} autoCorrect={false}
-                      autoCapitalize={key === 'firstName' || key === 'lastName' ? 'words' : 'none'}
-                      keyboardType={key === 'email' ? 'email-address' : 'default'} style={styles.input} />
-                  </View>
-                ))}
-                <Text style={styles.label}>Роль</Text>
-                <RoleButtons value={form.role} disabled={busy}
-                  onChange={(next) => { if (next) setForm((previous) => ({ ...previous, role: next })); }} />
-                <UiButton title={busy ? 'Создаём…' : 'Создать аккаунт'} disabled={busy} onPress={() => void save('create')} />
-              </>
-            )}
-            {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    <AdminDialog
+      title={confirm ? `${statusAction} аккаунт?` : account ? 'Управление аккаунтом' : 'Создать аккаунт'}
+      busy={busy} onClose={() => { if (!saving.current) onClose(); }}>
+      {account ? (
+        <>
+          <Text style={styles.name}>{account.firstName} {account.lastName}</Text>
+          <Text style={styles.muted}>@{account.username}</Text>
+          {confirm ? (
+            <>
+              <Text style={styles.label}>
+                {account.enabled ? 'Пользователь потеряет доступ к приложению.' : 'Пользователь снова сможет войти.'}
+              </Text>
+              <UiButton title={statusAction} disabled={busy} onPress={() => void save('status')} />
+              <UiButton title="Назад" variant="light" disabled={busy} onPress={() => { setError(''); setConfirm(false); }} />
+            </>
+          ) : (
+            <>
+              <Text style={styles.label}>Роль</Text>
+              <RoleButtons value={role} disabled={busy} onChange={setRole} />
+              <UiButton title="Сохранить роль" disabled={busy || !role || role === account.role}
+                onPress={() => void save('role')} />
+              <UiButton title={statusAction} variant="soft" disabled={busy} onPress={() => { setError(''); setConfirm(true); }} />
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          {fields.map(({ key, label }) => (
+            <View key={key} style={styles.field}>
+              <Text style={styles.label}>{label}</Text>
+              <TextInput accessibilityLabel={label} value={form[key]} editable={!busy}
+                onChangeText={(value) => setForm((previous) => ({ ...previous, [key]: value }))}
+                maxLength={255} secureTextEntry={key === 'password'} autoCorrect={false}
+                autoCapitalize={key === 'firstName' || key === 'lastName' ? 'words' : 'none'}
+                keyboardType={key === 'email' ? 'email-address' : 'default'} style={styles.input} />
+            </View>
+          ))}
+          <Text style={styles.label}>Роль</Text>
+          <RoleButtons value={form.role} disabled={busy}
+            onChange={(next) => { if (next) setForm((previous) => ({ ...previous, role: next })); }} />
+          <UiButton title={busy ? 'Создаём…' : 'Создать аккаунт'} disabled={busy} onPress={() => void save('create')} />
+        </>
+      )}
+      {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
+    </AdminDialog>
   );
 }
 
@@ -332,9 +315,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.light.background },
   content: {
     alignSelf: 'center', width: '100%', maxWidth: MaxContentWidth,
-    ...TabCardInsets, paddingBottom: 28, gap: 16,
+    ...TabCardInsets, gap: 16,
   },
-  iconButton: { width: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
   filters: { backgroundColor: '#fff', borderRadius: 16, padding: 14, gap: 14, ...Shadows.card },
   toolbar: { gap: 14 },
   wideToolbar: { flexDirection: 'row', alignItems: 'center' },
@@ -369,17 +351,6 @@ const styles = StyleSheet.create({
   empty: { padding: 16, gap: 10, alignItems: 'center', color: Colors.light.textSecondary, textAlign: 'center' },
   notice: { color: '#267345' },
   error: { color: '#a02125' },
-  backdrop: {
-    flex: 1, backgroundColor: '#0005', alignItems: 'center', justifyContent: 'center',
-    paddingHorizontal: 16, paddingVertical: 24,
-  },
-  dialog: {
-    width: '100%', maxWidth: 460, maxHeight: '100%', padding: 18, gap: 12,
-    borderRadius: 20, backgroundColor: '#fff', ...Shadows.popover,
-  },
-  dialogHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  dialogTitle: { flexShrink: 1, fontSize: 20, fontWeight: '700', color: '#161616' },
-  dialogBody: { gap: 12, paddingBottom: 2 },
   field: { gap: 4 },
   input: { borderRadius: 10, paddingHorizontal: 12, minHeight: 40, color: '#161616', backgroundColor: '#f1f1f1' },
 });

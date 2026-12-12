@@ -7,8 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getProfile, type Profile } from '@/api/auth';
 import { clientOrders, isPastOrder, type ClientOrder } from '@/api/orders';
 import { TabPageHeader } from '@/components/tab-page-header';
-import { BottomTabInset, Shadows, TabCardInsets } from '@/constants/theme';
+import { Shadows, TabCardInsets } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
+import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const numberFormat = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -22,6 +23,7 @@ function orderLabel(count: number) {
 }
 
 export default function ProfileScreen() {
+  const tabBarInset = useTabBarInset();
   const { accessToken, logout } = useAuth();
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
   const [profile, setProfile] = useState<Profile>();
@@ -80,7 +82,7 @@ export default function ProfileScreen() {
       } />
       <ScrollView
         style={styles.screen}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[TabCardInsets, { paddingBottom: tabBarInset + 18 }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => {
           setRefreshing(true);
           load();
@@ -162,7 +164,6 @@ const card = {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#f9f9f9' },
   screen: { alignSelf: 'center', width: '100%', maxWidth: 430 },
-  content: { ...TabCardInsets, paddingBottom: BottomTabInset + 8 },
   regular: { fontFamily: 'Inter_400Regular' },
   semibold: { fontFamily: 'Inter_600SemiBold', fontWeight: 'normal' },
   bold: { fontFamily: 'Inter_700Bold', fontWeight: 'normal' },
