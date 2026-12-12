@@ -1,0 +1,45 @@
+import type { Profile, Registration } from './auth';
+import { buildQuery, request } from './client';
+
+export type Role = NonNullable<Profile['role']>;
+
+export const roleLabels: Record<Role, string> = {
+  CLIENT: 'Покупатель',
+  SELLER: 'Буфетчица',
+  ADMIN: 'Администратор',
+};
+
+export interface Account {
+  id: string;
+  username: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: Role | null;
+  enabled: boolean;
+}
+
+export type AccountInput = Registration & { role: Role };
+type AccountPage = {
+  content: Account[];
+  page: { number: number; totalPages: number; totalElements: number };
+};
+
+const path = '/admin/users';
+const authHeaders = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+export const adminApi = {
+  list(token: string, filters: { query: string; role?: Role; enabled?: boolean; page: number }, signal: AbortSignal) {
+    return request<AccountPage>(path + buildQuery(filters), { headers: authHeaders(token), signal });
+  },
+  create(token: string, account: AccountInput) {
+    return request<Account>(`${path}/accounts`, {
+      method: 'POST', body: JSON.stringify(account), headers: authHeaders(token),
+    });
+  },
+  update(token: string, id: string, change: { role: Role } | { enabled: boolean }) {
+    return request<Account>(`${path}/${id}`, {
+      method: 'PATCH', body: JSON.stringify(change), headers: authHeaders(token),
+    });
+  },
+};

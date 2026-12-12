@@ -7,6 +7,7 @@ export default function TabsLayout() {
   const { isAuthenticated, restoring, role } = useAuth();
   if (restoring) return null;
   if (!isAuthenticated) return <Redirect href="/auth" />;
+  if (role === "ADMIN") return <Redirect href="/admin" />;
   if (role === "SELLER") return <Redirect href="/seller" />;
   return <AppTabs />;
 }

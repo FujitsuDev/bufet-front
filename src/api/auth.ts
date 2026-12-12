@@ -65,6 +65,7 @@ export async function endSession(token: string) {
 }
 
 export interface Profile {
+  sub?: string;
   role?: "CLIENT" | "ADMIN" | "SELLER";
   name?: string;
   preferred_username?: string;

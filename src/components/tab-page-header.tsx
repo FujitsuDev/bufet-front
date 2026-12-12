@@ -5,12 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TabCardInsets } from '@/constants/theme';
 
-export function TabPageHeader({ title, action }: { title: string; action?: ReactNode }) {
+export function TabPageHeader({ title, action, maxWidth = 430 }: {
+  title: string; action?: ReactNode; maxWidth?: number;
+}) {
   const { top } = useSafeAreaInsets();
   const [fontsLoaded] = useFonts({ Inter_700Bold });
 
   return (
-    <View style={[styles.row, { paddingTop: Math.max(0, 54 - top) }]}>
+    <View style={[styles.row, { maxWidth, paddingTop: Math.max(0, 54 - top) }]}>
       <Text accessibilityRole="header" style={[styles.title, fontsLoaded && styles.inter]}>{title}</Text>
       {action}
     </View>
@@ -19,7 +21,7 @@ export function TabPageHeader({ title, action }: { title: string; action?: React
 
 const styles = StyleSheet.create({
   row: {
-    alignSelf: 'center', width: '100%', maxWidth: 430, ...TabCardInsets, paddingBottom: 20,
+    alignSelf: 'center', width: '100%', ...TabCardInsets, paddingBottom: 20,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12,
   },
   title: { flexShrink: 1, fontSize: 24, lineHeight: 29, color: '#000', fontWeight: '700' },

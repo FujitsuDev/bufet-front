@@ -15,6 +15,7 @@ import {
   sellerApi, type CatalogProduct, type OrderAction, type OrderStatus,
   type SellerCafeteria, type SellerOrder, type SellerPosition,
 } from '@/api/seller';
+import { UiButton } from '@/components/ui-button';
 import { Shadows } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 
@@ -28,17 +29,6 @@ type Queue = typeof queues[number];
 type Category = Awaited<ReturnType<typeof getCategories>>[number];
 type Editor = { positionId?: number; version?: number; product?: CatalogProduct; count: string; price: string };
 const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' });
-
-function Button({ title, onPress, disabled, tone = 'black' }: {
-  title: string; onPress: () => void; disabled?: boolean; tone?: 'black' | 'light' | 'accent';
-}) {
-  return (
-    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
-      style={[styles.button, tone === 'light' && styles.buttonLight, tone === 'accent' && styles.buttonAccent, disabled && styles.disabled]}>
-      <Text style={[styles.buttonText, tone === 'light' && styles.darkText]}>{title}</Text>
-    </Pressable>
-  );
-}
 
 export default function SellerRoute() {
   const { accessToken, role, restoring, logout } = useAuth();
@@ -287,7 +277,7 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
           {!cafeteria && !error && <ActivityIndicator style={styles.welcomeFeedback} color="#f00000" />}
           {!!error && <Text accessibilityRole="alert" style={[styles.error, styles.welcomeFeedback]}>{error}</Text>}
           {error && !cafeteria && (
-            <Button title="Повторить" tone="light" onPress={() => void refresh()} disabled={refreshing} />
+            <UiButton title="Повторить" variant="light" onPress={() => void refresh()} disabled={refreshing} />
           )}
         </View>
       </SafeAreaView>
@@ -332,8 +322,8 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
         <View style={styles.tabs}>
           {queues.map((queue) => {
             const count = orders.filter((order) => order.status === queue.status).length;
-            return <Button key={queue.status} title={`${queue.label} · ${count}`}
-              tone={status === queue.status ? 'black' : 'light'} onPress={() => setStatus(queue.status)} />;
+            return <UiButton key={queue.status} title={`${queue.label} · ${count}`}
+              variant={status === queue.status ? 'black' : 'light'} onPress={() => setStatus(queue.status)} />;
           })}
         </View>
       ) : section === 'menu' && (
@@ -343,9 +333,9 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
             accessibilityLabel="Поиск в меню" value={query} onChangeText={setQuery} />
           <Text style={styles.heading}>Категории</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            <Button title="Все" tone={category === undefined ? 'black' : 'light'} onPress={() => setCategory(undefined)} />
-            {categories.map((group) => <Button key={group.id} title={group.name}
-              tone={group.id === category ? 'black' : 'light'} onPress={() => setCategory(group.id)} />)}
+            <UiButton title="Все" variant={category === undefined ? 'black' : 'light'} onPress={() => setCategory(undefined)} />
+            {categories.map((group) => <UiButton key={group.id} title={group.name}
+              variant={group.id === category ? 'black' : 'light'} onPress={() => setCategory(group.id)} />)}
           </ScrollView>
         </View>
       )}
@@ -421,14 +411,14 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
       </ScrollView>
       {section !== 'history' && <View style={styles.footer}>
         {section === 'orders' ? <>
-          <Button title="История заказов" tone="light" onPress={() => {
+          <UiButton title="История заказов" variant="light" onPress={() => {
             setHistoryDate(moscowToday());
             setError('');
             setSection('history');
             void sellerApi.orders(token).then(setOrders).catch(() => setError('Не удалось обновить историю.'));
           }} />
-          <Button title="Управление меню" tone="accent" disabled={!cafeteria} onPress={() => { setError(''); setSection('menu'); }} />
-        </> : <Button title="+ Добавить позицию" tone="accent" disabled={busy} onPress={() => setEditor({ count: '0', price: '' })} />}
+          <UiButton title="Управление меню" disabled={!cafeteria} onPress={() => { setError(''); setSection('menu'); }} />
+        </> : <UiButton title="+ Добавить позицию" disabled={busy} onPress={() => setEditor({ count: '0', price: '' })} />}
       </View>}
       <Modal visible={!!editor} animationType="slide" transparent onRequestClose={() => { if (!busy) setEditor(undefined); }}>
         {editor && <SafeAreaView style={styles.overlay}>
@@ -445,8 +435,8 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
               value={editor.price} editable={!busy} onChangeText={(price) => setEditor({ ...editor, price })} />
             <TextInput accessibilityLabel="Остаток" placeholder="Остаток" keyboardType="number-pad" style={styles.input}
               value={editor.count} editable={!busy} onChangeText={(count) => setEditor({ ...editor, count })} />
-            <Button title="Сохранить" tone="accent" disabled={busy || !editor.product} onPress={savePosition} />
-            <Button title="Закрыть" tone="light" disabled={busy} onPress={() => setEditor(undefined)} />
+            <UiButton title="Сохранить" disabled={busy || !editor.product} onPress={savePosition} />
+            <UiButton title="Закрыть" variant="light" disabled={busy} onPress={() => setEditor(undefined)} />
           </View>
         </SafeAreaView>}
       </Modal>
@@ -485,9 +475,9 @@ function OrderCard({ order, queue, busy, onAction }: {
       {order.items.map((item) => <Text key={item.id} style={styles.muted}>{item.productName} · {item.count} шт.</Text>)}
       <Text style={styles.orderPrice}>{rubles.format(order.items.reduce((sum, item) => sum + item.totalPrice, 0))}</Text>
       <View style={styles.actions}>
-        <View style={styles.spacer}><Button title={queue.button} disabled={busy} onPress={() => onAction(order, queue.action)} /></View>
+        <View style={styles.spacer}><UiButton title={queue.button} variant="black" disabled={busy} onPress={() => onAction(order, queue.action)} /></View>
         {queue.status !== 'READY' && <View style={styles.spacer}>
-          <Button title={queue.status === 'PAID' ? 'Отклонить' : 'Отменить'} tone="light" disabled={busy}
+          <UiButton title={queue.status === 'PAID' ? 'Отклонить' : 'Отменить'} variant="light" disabled={busy}
             onPress={() => onAction(order, 'cancel')} />
         </View>}
       </View>
@@ -543,10 +533,6 @@ const styles = StyleSheet.create({
   position: { flexDirection: 'row', gap: 12 },
   positionBody: { flex: 1, gap: 8 },
   picture: { width: '29%', minHeight: 94, borderRadius: 12, backgroundColor: '#f1f1f1', justifyContent: 'center', alignItems: 'center' },
-  button: { minHeight: 40, paddingHorizontal: 10, paddingVertical: 9, borderRadius: 12, backgroundColor: '#151515', alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: '#fff', fontSize: 14, fontWeight: '700', textAlign: 'center' },
-  buttonAccent: { backgroundColor: '#e6373b', minHeight: 54 },
-  buttonLight: { backgroundColor: '#f1f1f1' },
   disabled: { opacity: 0.45 },
   input: { padding: 12, borderRadius: 12, backgroundColor: '#f1f1f1', color: '#151515' },
   footer: { padding: 14, backgroundColor: '#fff', gap: 8 },

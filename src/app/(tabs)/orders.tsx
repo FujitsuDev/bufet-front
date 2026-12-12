@@ -11,6 +11,7 @@ import { getMenuPositions } from '@/api/menu';
 import { clientOrders, isPastOrder, money, orderStatusLabels, type ClientOrder, type OrderItemInput } from '@/api/orders';
 import { TabPageHeader } from '@/components/tab-page-header';
 import type { Product } from '@/components/product-card';
+import { UiButton } from '@/components/ui-button';
 import { CafeteriaTitle, Shadows, TabCardInsets } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 
@@ -19,11 +20,6 @@ type Editor = { orderId: number; cafeteriaId: number; lines: DraftLine[]; menu: 
 
 function editable(order: ClientOrder) {
   return order.status === 'NOT_PAID' || (order.status === 'PAID' && order.paymentBypassed);
-}
-
-function Button({ title, onPress, disabled }: { title: string; onPress: () => void; disabled?: boolean }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled}
-    style={[styles.button, disabled && styles.disabled]}><Text style={styles.buttonText}>{title}</Text></Pressable>;
 }
 
 export default function OrdersScreen() {
@@ -185,10 +181,10 @@ export default function OrdersScreen() {
           <View style={styles.actionPanel}>
             <Text style={[styles.title, semibold]}>Заказ №{selectedOrder.id}</Text>
             <Text style={[styles.muted, regular]}>{orderStatusLabels[selectedOrder.status]}</Text>
-            {editable(selectedOrder) && <Button title="Изменить" disabled={busy}
+            {editable(selectedOrder) && <UiButton variant="soft" title="Изменить" disabled={busy}
               onPress={() => { setSelectedOrderId(undefined); void openEditor(selectedOrder); }} />}
-            <Button title="Отменить заказ" disabled={busy} onPress={() => cancelOrder(selectedOrder)} />
-            <Button title="Закрыть" onPress={() => setSelectedOrderId(undefined)} />
+            <UiButton variant="soft" title="Отменить заказ" disabled={busy} onPress={() => cancelOrder(selectedOrder)} />
+            <UiButton variant="soft" title="Закрыть" onPress={() => setSelectedOrderId(undefined)} />
           </View>
         </View>}
       </Modal>
@@ -198,23 +194,23 @@ export default function OrdersScreen() {
             <Text style={styles.heading}>Заказ №{editor.orderId}</Text>
             {editor.lines.map((item) => <View key={item.productId} style={styles.row}>
               <Text style={styles.line}>{item.productName}</Text>
-              <Button title="−" disabled={busy} onPress={() => setEditor({ ...editor,
+              <UiButton variant="soft" title="−" disabled={busy} onPress={() => setEditor({ ...editor,
                 lines: editor.lines.flatMap((line) => line.productId !== item.productId ? [line]
                   : line.count > 1 ? [{ ...line, count: line.count - 1 }] : []),
               })} />
               <Text>{item.count}</Text>
-              <Button title="+" disabled={busy} onPress={() => setEditor({ ...editor,
+              <UiButton variant="soft" title="+" disabled={busy} onPress={() => setEditor({ ...editor,
                 lines: editor.lines.map((line) => line.productId === item.productId ? { ...line, count: line.count + 1 } : line),
               })} />
             </View>)}
             <Text style={styles.total}>Итого {money(draftTotal)}</Text>
-            <Button title="Сохранить" onPress={() => void saveOrder()} disabled={busy || editor.lines.length === 0} />
-            <Button title="Закрыть" onPress={() => setEditor(undefined)} disabled={busy} />
+            <UiButton variant="soft" title="Сохранить" onPress={() => void saveOrder()} disabled={busy || editor.lines.length === 0} />
+            <UiButton variant="soft" title="Закрыть" onPress={() => setEditor(undefined)} disabled={busy} />
             <Text style={styles.title}>Добавить из меню</Text>
             {editor.menu.filter((item) => item.availableCount > 0 && !draftProductIds.has(item.productId)).map((item) =>
               <View key={item.id} style={styles.row}>
                 <Text style={styles.line}>{item.title} · {money(item.price)}</Text>
-                <Button title="Добавить" disabled={busy} onPress={() => setEditor({ ...editor,
+                <UiButton variant="soft" title="Добавить" disabled={busy} onPress={() => setEditor({ ...editor,
                   lines: [...editor.lines, { productId: item.productId, productName: item.title, pricePerUnit: item.price, count: 1 }],
                 })} />
               </View>)}
@@ -257,7 +253,4 @@ const styles = StyleSheet.create({
   muted: { color: '#555', fontSize: 16 },
   error: { color: '#9e2727', marginBottom: 12 },
   total: { alignSelf: 'flex-end', fontSize: 18, fontWeight: '700', color: '#171717' },
-  button: { backgroundColor: '#f2e7e6', padding: 9, borderRadius: 10 },
-  buttonText: { color: '#922221', fontWeight: '600' },
-  disabled: { opacity: 0.45 },
 });

@@ -9,6 +9,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   restoring: boolean;
   role: Profile["role"];
+  userId: Profile["sub"];
   accessToken: string | null;
   login: (session: Session) => Promise<void>;
   logout: () => Promise<void>;
@@ -18,7 +19,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [role, setRole] = useState<Profile["role"]>();
+  const [profile, setProfile] = useState<Profile>();
   const [restoring, setRestoring] = useState(true);
 
   const login = useCallback(async (next: Session) => {
@@ -26,7 +27,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (await SecureStore.isAvailableAsync()) {
       await SecureStore.setItemAsync(storageKey, next.refresh_token);
     }
-    setRole(profile.role);
+    setProfile(profile);
     setSession(next);
   }, []);
 
@@ -75,7 +76,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: session !== null,
       accessToken: session?.access_token ?? null,
       restoring,
-      role,
+      role: session ? profile?.role : undefined,
+      userId: session ? profile?.sub : undefined,
       login,
       logout,
     }}>
