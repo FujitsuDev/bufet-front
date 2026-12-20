@@ -1,6 +1,12 @@
+import { AeroInput } from '@/components/aero-input';
+import { AeroGlass } from '@/components/aero-glass';
+import { AeroOrb } from '@/components/aero-orb';
+import { Aero, AeroField } from '@/constants/theme';
+import { UiButton } from '@/components/ui-button';
+import { AeroBackdrop } from '@/components/aero-backdrop';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { registerClient, signIn, type Registration } from '@/api/auth';
 import { useAuth } from '@/context/AuthContext';
@@ -58,13 +64,19 @@ export default function AuthScreen() {
   if (isAuthenticated) return <Redirect href="/(tabs)/home" />;
 
   return (
-    <ImageBackground source={require('@/assets/bufet/auth-background.png')} style={styles.background}>
+    <View style={styles.background}>
+      <AeroBackdrop vivid />
       <KeyboardAvoidingView style={styles.background} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.center} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
+            <AeroGlass radius={24} />
+            <View style={styles.brand}>
+              <AeroOrb icon="restaurant-outline" size={54} />
+              <Text style={styles.brandName}>Буфет</Text>
+            </View>
             <Text style={styles.title}>{registration ? 'Регистрация' : 'Вход'}</Text>
             {visibleFields.map(({ key, title }) => (
-              <TextInput
+              <AeroInput
                 key={key}
                 accessibilityLabel={title}
                 placeholder={title}
@@ -80,9 +92,8 @@ export default function AuthScreen() {
               />
             ))}
             {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-            <Pressable accessibilityRole="button" disabled={busy} style={styles.button} onPress={submit}>
-              <Text style={styles.buttonText}>{busy ? 'Подожди…' : registration ? 'Создать аккаунт' : 'Войти'}</Text>
-            </Pressable>
+            <UiButton disabled={busy} onPress={submit}
+              title={busy ? 'Подожди…' : registration ? 'Создать аккаунт' : 'Войти'} />
             <Pressable accessibilityRole="button" disabled={busy} onPress={() => {
               setRegistration(!registration);
               setError('');
@@ -92,18 +103,18 @@ export default function AuthScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </ImageBackground>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   background: { flex: 1 },
   center: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  card: { width: '100%', maxWidth: 340, backgroundColor: '#FFF', borderRadius: 24, padding: 24, gap: 12 },
-  title: { fontSize: 28, fontWeight: 'bold', textAlign: 'center', color: '#000' },
-  input: { backgroundColor: '#F5F5F5', color: '#111', borderRadius: 12, padding: 12 },
+  card: { width: '100%', maxWidth: 340, backgroundColor: Aero.surface, borderWidth: 1, borderColor: Aero.rim, borderRadius: 24, overflow: 'hidden', padding: 24, gap: 12, boxShadow: '0 10px 40px rgba(0, 66, 116, 0.43)' },
+  brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 4 },
+  brandName: { color: Aero.ink, fontSize: 28, fontWeight: '800', textShadowColor: '#fff', textShadowRadius: 3 },
+  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', color: Aero.ink },
+  input: { ...AeroField, borderRadius: 12, padding: 12 },
   error: { color: '#A12626', textAlign: 'center' },
-  button: { backgroundColor: '#FF4141', borderRadius: 12, padding: 12, alignItems: 'center' },
-  buttonText: { color: '#FFF', fontSize: 16, fontWeight: '600' },
-  link: { color: '#A12626', textAlign: 'center', padding: 8 },
+  link: { color: Aero.blue, textAlign: 'center', padding: 8 },
 });

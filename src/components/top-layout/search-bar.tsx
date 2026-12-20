@@ -1,8 +1,11 @@
+import { AeroOrb } from '@/components/aero-orb';
+import { useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Aero, AeroField, Spacing } from '@/constants/theme';
 
 interface SearchBarProps {
     value: string;
@@ -17,6 +20,7 @@ export function SearchBar({
                               onFocusChange,
                               placeholder = 'Поиск',
                           }: SearchBarProps) {
+    const [focused, setFocused] = useState(false);
     const triggerHaptic = () => {
         try {
             Haptics.selectionAsync();
@@ -30,25 +34,28 @@ export function SearchBar({
     };
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, focused && styles.focused]}>
+            <LinearGradient colors={focused ? ['#a7d6ef', '#e9f9ff', '#fafeff', '#cceafb'] : ['#b5d8ed', '#e7f7ff', '#fafcff', '#d2eafb']}
+                locations={[0, 0.20, 0.52, 1]} pointerEvents="none" style={StyleSheet.absoluteFill} />
+            <AeroOrb icon="search-outline" size={27} />
             <TextInput
+                accessibilityLabel={placeholder}
                 style={[styles.input, value.length === 0 && styles.inputPlaceholder]}
                 value={value}
                 onChangeText={onChangeText}
-                onFocus={() => { triggerHaptic(); onFocusChange?.(true); }}
-                onBlur={() => onFocusChange?.(false)}
+                onFocus={() => { setFocused(true); triggerHaptic(); onFocusChange?.(true); }}
+                onBlur={() => { setFocused(false); onFocusChange?.(false); }}
                 placeholder={placeholder}
-                placeholderTextColor="#8E8E93"
+                placeholderTextColor="#4c7085"
                 returnKeyType="search"
                 autoCapitalize="none"
                 clearButtonMode="never"
             />
-            {value.length > 0 ? (
-                <TouchableOpacity onPress={handleClear} style={styles.clearButton}>
-                    <Ionicons name="close-circle" size={18} color="#C7C7CC" />
+            {value.length > 0 && (
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Очистить поиск"
+                    onPress={handleClear} style={styles.clearButton} hitSlop={6}>
+                    <Ionicons name="close-circle" size={18} color="#236b91" />
                 </TouchableOpacity>
-            ) : (
-                <Ionicons name="search" size={20} color="#8E8E93" style={styles.searchIcon} />
             )}
         </View>
     );
@@ -58,24 +65,27 @@ const styles = StyleSheet.create({
     container: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#F2F2F7',
-        borderRadius: 12,
-        paddingHorizontal: 16,
+        ...AeroField,
+        borderRadius: 16,
+        overflow: 'hidden',
+        paddingHorizontal: 9,
+        gap: 9,
         height: 41,
         marginVertical: Spacing.two,
     },
     input: {
         flex: 1,
         fontSize: 16,
-        color: '#000000',
+        color: Aero.ink,
         paddingVertical: 0,
     },
     // Применяется, пока поле пустое, то есть жирным становится только надпись "Поиск"
     inputPlaceholder: {
         fontWeight: '500',
     },
-    searchIcon: {
-        marginLeft: 8,
+    focused: {
+        borderColor: '#398cbd',
+        boxShadow: '0 0 7px #70c4f780, inset 0 1px 5px #347fa648',
     },
     clearButton: {
         padding: 4,

@@ -1,6 +1,10 @@
+import { AeroRefresh } from '@/components/aero-refresh';
+import { AeroLoading } from '@/components/aero-feedback';
+import { AeroMist } from '@/components/aero-mist';
+import { AeroBackdrop } from '@/components/aero-backdrop';
 import { BlurView } from 'expo-blur';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
 
@@ -93,23 +97,27 @@ export default function HomeScreen() {
   };
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { backgroundColor: 'transparent' }]}>
+      <AeroBackdrop />
       <SafeAreaView edges={['left', 'right']} style={styles.safeArea}>
         {loading || !headerHeight ? (
-          <ActivityIndicator size="large" style={{ flex: 1, marginTop: headerHeight }} />
+          <AeroLoading size="large" style={{ flex: 1, marginTop: headerHeight }} />
         ) : (
           <Animated.FlatList
             ref={list} data={rows}
             keyExtractor={(item) => item.key}
             renderItem={({ item }) => 'title' in item
-              ? <Text accessibilityRole="header" style={[CategoryHeadingStyle, styles.category]}>{item.title}</Text>
+              ? <View style={styles.category}>
+                  <AeroMist radius={12} />
+                  <Text accessibilityRole="header" style={CategoryHeadingStyle}>{item.title}</Text>
+                </View>
               : <View style={styles.row}>{item.products.map((product) =>
                 <ProductCard key={product.id} product={product} onPress={() => setSelectedProduct(product)} />)}
               </View>}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingTop: headerHeight + Spacing.two, paddingBottom: tabBarInset + Spacing.four }}
             onScroll={onScroll} scrollEventThrottle={16}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} progressViewOffset={headerHeight} />}
+            refreshControl={<AeroRefresh refreshing={refreshing} onRefresh={onRefresh} progressViewOffset={headerHeight} />}
           />
         )}
       </SafeAreaView>
@@ -173,5 +181,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  category: { marginHorizontal: 3, marginTop: 12, marginBottom: 8 },
+  category: { marginHorizontal: 3, marginTop: 12, marginBottom: 8, paddingVertical: 6,
+    paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: '#ccdfec',
+    boxShadow: '0 1px 4px #34618521' },
 });

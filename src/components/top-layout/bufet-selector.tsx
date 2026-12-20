@@ -1,8 +1,9 @@
+import { AeroPopover, AeroScrim } from '@/components/aero-popover';
+import { AeroLoading } from '@/components/aero-feedback';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
     Modal,
     Pressable,
     StyleSheet,
@@ -14,7 +15,7 @@ import {
 import { getBufets } from '@/api/bufets';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Shadows, Spacing } from '@/constants/theme';
+import { Aero, Shadows, Spacing } from '@/constants/theme';
 
 export interface Bufet {
     id: number | string;
@@ -83,7 +84,7 @@ export function BufetSelector({ onSelectBufet }: BufetSelectorProps) {
     if (loading) {
         return (
             <View style={styles.statusContainer}>
-                <ActivityIndicator size="small" color="#FF6542" />
+                <AeroLoading size="small" />
             </View>
         );
     }
@@ -127,8 +128,10 @@ export function BufetSelector({ onSelectBufet }: BufetSelectorProps) {
                     activeOpacity={1}
                     onPress={() => setModalVisible(false)}
                 >
+                    <AeroScrim />
                     <TouchableWithoutFeedback>
                         <ThemedView style={styles.modalContent}>
+                            <AeroPopover />
                             <ThemedText style={styles.modalTitle}>Выберите буфет</ThemedText>
 
                             {bufets.map((item) => {
@@ -152,7 +155,7 @@ export function BufetSelector({ onSelectBufet }: BufetSelectorProps) {
                                             {item.name}
                                         </ThemedText>
                                         {isSelected && (
-                                            <Ionicons name="checkmark" size={20} color="#FF6542" />
+                                            <Ionicons name="checkmark" size={20} color="#227340" />
                                         )}
                                     </Pressable>
                                 );
@@ -199,7 +202,7 @@ const styles = StyleSheet.create({
     },
     errorText: {
         fontSize: 14,
-        color: '#FF6542',
+        color: '#17577c',
         fontWeight: '500',
     },
     triggerButton: {
@@ -212,7 +215,7 @@ const styles = StyleSheet.create({
     triggerText: {
         fontSize: 18,
         fontWeight: '600',
-        color: '#000000',
+        color: Aero.ink,
     },
     icon: {
         marginLeft: 6,
@@ -220,7 +223,6 @@ const styles = StyleSheet.create({
     },
     modalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.4)',
         justifyContent: 'center',
         alignItems: 'center',
         paddingHorizontal: Spacing.four,
@@ -229,7 +231,7 @@ const styles = StyleSheet.create({
         width: '100%',
         borderRadius: 20,
         padding: Spacing.three,
-        backgroundColor: '#FFFFFF',
+        backgroundColor: Aero.surface,
         ...Shadows.popover,
     },
     modalTitle: {
@@ -237,7 +239,7 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         marginBottom: Spacing.two,
         textAlign: 'center',
-        color: '#8E8E93',
+        color: Aero.ink,
     },
     optionItem: {
         flexDirection: 'row',
@@ -248,7 +250,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
     },
     optionItemSelected: {
-        backgroundColor: '#FFF5F2',
+        backgroundColor: '#d8edf9',
     },
     optionPressed: {
         opacity: 0.7,
@@ -256,10 +258,10 @@ const styles = StyleSheet.create({
     optionText: {
         fontSize: 16,
         fontWeight: '500',
-        color: '#000000',
+        color: Aero.ink,
     },
     optionTextSelected: {
-        color: '#FF6542',
+        color: '#17577c',
         fontWeight: '600',
     },
 });

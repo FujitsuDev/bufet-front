@@ -1,5 +1,9 @@
+import { AeroIconButton } from '@/components/aero-icon-button';
+import { AeroEmpty } from '@/components/aero-feedback';
+import { AeroGlass } from '@/components/aero-glass';
+import { AeroGloss } from '@/components/aero-gloss';
+import { AeroBackdrop } from '@/components/aero-backdrop';
 import { Inter_400Regular, useFonts } from '@expo-google-fonts/inter';
-import { Feather, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -20,7 +24,7 @@ import { getMenuPositions } from '@/api/menu';
 import { clientOrders, money } from '@/api/orders';
 import { useAuth } from '@/context/AuthContext';
 import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
-import { CafeteriaTitle, TabCardInsets } from '@/constants/theme';
+import { Aero, CafeteriaTitle, TabCardInsets } from '@/constants/theme';
 import { useBasket } from '@/context/BasketContext';
 
 export default function BasketScreen() {
@@ -74,27 +78,27 @@ export default function BasketScreen() {
 
   return (
       <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { paddingBottom: tabBarInset }]}>
-        <TabPageHeader title="Корзина" />
+      <AeroBackdrop />
+        <TabPageHeader title="Корзина" icon="basket-outline" />
         <View style={styles.content}>
           <ScrollView contentContainerStyle={styles.scrollContent}>
             {cafeteria?.cafeteriaName && <Text style={[styles.cafeteria, fontsLoaded && styles.regular]}>{cafeteria.cafeteriaName}</Text>}
             {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
 
             {items.length === 0 ? (
-                <Text style={styles.emptyText}>Корзина пуста</Text>
+                <AeroEmpty label="Корзина пуста" icon="basket-outline" />
             ) : (
                 items.map((item) => (
                     <View key={item.id} style={styles.card}>
-                      <TouchableOpacity
+                      <AeroGlass radius={16} />
+                      <AeroIconButton icon="close" label="Убрать товар из корзины" tone="danger" size={26}
                           style={styles.removeButton}
                           disabled={checkoutBusy}
                           onPress={() => {
                             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                             removeFromBasket(item.id);
                           }}
-                      >
-                        <Ionicons name="close" size={18} color="#C7C7CC" />
-                      </TouchableOpacity>
+                            />
 
                       <Image
                           source={
@@ -109,25 +113,21 @@ export default function BasketScreen() {
                         <Text style={styles.title}>{item.title}</Text>
                         <View style={styles.bottomRow}>
                           <View style={styles.counterRow}>
-                            <TouchableOpacity
+                            <AeroIconButton icon="remove" label="Уменьшить количество" tone="blue" size={26}
                                 disabled={checkoutBusy}
                                 onPress={() => {
                                   Haptics.selectionAsync();
                                   updateQuantity(item.id, -1);
                                 }}
-                            >
-                              <Feather name="minus-circle" size={22} color="#FF6542" />
-                            </TouchableOpacity>
+                            />
                             <Text style={styles.quantityText}>{item.quantity}</Text>
-                            <TouchableOpacity
+                            <AeroIconButton icon="add" label="Увеличить количество" tone="lime" size={26}
                                 disabled={checkoutBusy || item.quantity >= item.availableCount}
                                 onPress={() => {
                                   Haptics.selectionAsync();
                                   updateQuantity(item.id, 1);
                                 }}
-                            >
-                              <Feather name="plus-circle" size={22} color="#FF6542" />
-                            </TouchableOpacity>
+                            />
                           </View>
                           <Text style={styles.price}>{money(item.price * item.quantity)}</Text>
                         </View>
@@ -149,6 +149,7 @@ export default function BasketScreen() {
                     disabled={checkoutBusy || !accessToken}
                     onPress={checkout}
                 >
+                  <AeroGloss finish="lime" />
                   <Text style={styles.orderButtonText}>{checkoutBusy ? 'Оформляем…' : 'Заказать'}</Text>
                 </TouchableOpacity>
               </View>
@@ -159,16 +160,15 @@ export default function BasketScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAFAFA' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { flex: 1, alignSelf: 'center', width: '100%', maxWidth: 430 },
   scrollContent: { ...TabCardInsets, paddingBottom: 20 },
   cafeteria: { ...CafeteriaTitle, marginBottom: 12 },
   regular: { fontFamily: 'Inter_400Regular' },
   error: { color: '#9e2727', marginBottom: 12 },
-  emptyText: { textAlign: 'center', color: '#8E8E93', marginTop: 40 },
   card: {
     flexDirection: 'row',
-    backgroundColor: '#FFF',
+    backgroundColor: Aero.surface, borderWidth: 1, borderColor: Aero.rim,
     borderRadius: 20,
     padding: 16,
     marginBottom: 16,
@@ -190,17 +190,18 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: '#EFEFEF',
     borderStyle: 'dashed',
-    backgroundColor: '#FAFAFA',
+    backgroundColor: Aero.surface,
   },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
   totalLabel: { fontSize: 20, fontWeight: 'bold' },
   totalAmount: { fontSize: 22, fontWeight: 'bold', color: '#FF4141' },
   orderButton: {
-    backgroundColor: '#FF4141',
+    overflow: 'hidden',
+    backgroundColor: Aero.blue,
     borderRadius: 16,
     height: 54,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  orderButtonText: { color: '#FFF', fontSize: 18, fontWeight: 'bold' },
+  orderButtonText: { color: '#173900', fontSize: 18, fontWeight: 'bold' },
 });

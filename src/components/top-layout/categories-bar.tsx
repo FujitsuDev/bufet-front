@@ -1,11 +1,14 @@
+import { AeroPressReflection } from '@/components/aero-press-reflection';
+import { AeroLoading } from '@/components/aero-feedback';
+import { AeroCrystal } from '@/components/aero-crystal';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
     Platform,
     ScrollView,
     StyleSheet,
-    TouchableOpacity,
+    Pressable,
     Vibration,
     View,
 } from 'react-native';
@@ -17,7 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { getCategories } from '@/api/categories';
-import { Spacing } from '@/constants/theme';
+import { Aero, Spacing } from '@/constants/theme';
 
 export interface Category {
     id: number | string;
@@ -46,12 +49,10 @@ export function CategoryChip({ name, isSelected, onPress }: CategoryChipProps) {
         progress.value = withTiming(isSelected ? 1 : 0, { duration: 250 });
     }, [isSelected, progress]);
 
-    const chipStyle = useAnimatedStyle(() => ({
-        backgroundColor: interpolateColor(progress.value, [0, 1], ['#F2F2F7', '#000000']),
-    }));
+    const selectedGlass = useAnimatedStyle(() => ({ opacity: progress.value }));
 
     const textStyle = useAnimatedStyle(() => ({
-        color: interpolateColor(progress.value, [0, 1], ['#000000', '#FFFFFF']),
+        color: interpolateColor(progress.value, [0, 1], [Aero.ink, '#103759']),
     }));
 
     const indicatorStyle = useAnimatedStyle(() => ({
@@ -61,11 +62,19 @@ export function CategoryChip({ name, isSelected, onPress }: CategoryChipProps) {
 
     return (
         <View style={styles.itemWrapper}>
-            <TouchableOpacity activeOpacity={0.8} onPress={onPress}>
-                <Animated.View style={[styles.chip, chipStyle]}>
+            <Pressable accessibilityRole="button" accessibilityState={{ selected: isSelected }} onPress={onPress}>
+                {({ pressed }) => <View style={styles.chip}>
+                    <AeroCrystal cover />
+                    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, selectedGlass]}>
+                        <AeroCrystal material="lagoon" cover />
+                    </Animated.View>
+                    <LinearGradient colors={['#fff2eb00', '#f8ebff85', '#f4ffffbd', '#e7fff300']}
+                        start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} pointerEvents="none" style={styles.reflection} />
+                    <AeroPressReflection pressed={pressed} />
+                    <View pointerEvents="none" style={styles.glassRim} />
                     <Animated.Text style={[styles.chipText, textStyle]}>{name}</Animated.Text>
-                </Animated.View>
-            </TouchableOpacity>
+                </View>}
+            </Pressable>
 
             <Animated.View style={[styles.activeIndicator, indicatorStyle]} />
         </View>
@@ -117,7 +126,7 @@ export function CategoriesBar({ onSelectCategory, onCategoriesLoaded }: Categori
     if (loading) {
         return (
             <View style={styles.loadingContainer}>
-                <ActivityIndicator size="small" color="#FF6542" />
+                <AeroLoading size="small" />
             </View>
         );
     }
@@ -158,8 +167,17 @@ const styles = StyleSheet.create({
         paddingVertical: 7,
         paddingHorizontal: 16,
         borderRadius: 20,
+        borderWidth: 1,
+        borderColor: '#79accd',
+        boxShadow: '0 1px 3px #377ba23d',
+        overflow: 'hidden',
         justifyContent: 'center',
         alignItems: 'center',
+    },
+    reflection: { position: 'absolute', top: 0, right: 4, width: '45%', height: '48%', borderRadius: 16 },
+    glassRim: {
+        position: 'absolute', top: 1, left: 1, bottom: 1, right: 1, borderRadius: 19,
+        borderWidth: 1, borderColor: '#ecfbffd9', borderBottomColor: '#aad8edbf',
     },
     chipText: {
         fontSize: 14,
@@ -169,7 +187,8 @@ const styles = StyleSheet.create({
         marginTop: 6,
         height: 3,
         width: 23,
-        backgroundColor: '#FF3B30',
+        backgroundColor: '#4398cf',
+        boxShadow: '0 0 5px #73d9ffbd',
         borderRadius: 2,
     },
 });

@@ -1,7 +1,12 @@
+import { AeroInput } from '@/components/aero-input';
+import { AeroEmpty, AeroLoading } from '@/components/aero-feedback';
+import { AeroBadge } from '@/components/aero-badge';
+import { AeroGlass } from '@/components/aero-glass';
+import { AeroBackdrop } from '@/components/aero-backdrop';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { adminApi, adminCafeterias, type Account, type AdminCafeteria, type CafeteriaSeller } from '@/api/admin';
@@ -9,7 +14,7 @@ import { ApiError } from '@/api/client';
 import { AdminDialog } from '@/components/admin-dialog';
 import { AdminPageHeader } from '@/components/admin-page-header';
 import { UiButton } from '@/components/ui-button';
-import { Colors, MaxContentWidth, Shadows, TabCardInsets } from '@/constants/theme';
+import { Aero, AeroField, Colors, MaxContentWidth, Shadows, TabCardInsets } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 
@@ -68,24 +73,25 @@ function CafeteriasScreen({ token }: { token: string }) {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
-      <AdminPageHeader title="Буфеты" />
+      <AeroBackdrop tone="sapphire" />
+      <AdminPageHeader title="Буфеты" icon="storefront-outline" />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarInset + 18 }]}>
         <UiButton title="+ Создать буфет" style={styles.create} onPress={() => setEditor({ kind: 'create' })} />
         {!!loadError && <>
           <Text accessibilityRole="alert" style={styles.error}>{loadError}</Text>
           <UiButton title="Повторить" variant="light" onPress={reload} />
         </>}
-        {!cafeterias && !loadError && <ActivityIndicator accessibilityLabel="Загрузка буфетов" color="#e6373b" />}
-        {cafeterias?.length === 0 && <Text style={styles.muted}>Буфетов пока нет</Text>}
+        {!cafeterias && !loadError && <AeroLoading label="Загрузка буфетов" />}
+        {cafeterias?.length === 0 && <AeroEmpty label="Буфетов пока нет" icon="storefront-outline" />}
         {cafeterias?.map((cafeteria) => {
           const name = cafeteriaName(cafeteria);
           return (
             <View key={cafeteria.id} style={styles.card}>
+              <AeroGlass />
               <View style={styles.cardHeader}>
                 <Text accessibilityRole="header" style={styles.name}>{name}</Text>
-                <Text style={[styles.badge, cafeteria.active ? styles.open : styles.closed]}>
-                  {cafeteria.active ? 'Открыт' : 'Закрыт'}
-                </Text>
+                <AeroBadge label={cafeteria.active ? 'Открыт' : 'Закрыт'}
+                  tone={cafeteria.active ? 'green' : 'red'} />
               </View>
               {!!cafeteria.address && <Text style={styles.muted}>{cafeteria.address}</Text>}
               <View style={styles.field}>
@@ -189,12 +195,12 @@ function CafeteriaEditor({ editor, token, cafeterias, onClose, onSaved }: {
       {editor.kind === 'create' && <>
         <View style={styles.field}>
           <Text style={styles.seller}>Название</Text>
-          <TextInput accessibilityLabel="Название буфета" value={title} onChangeText={setTitle}
+          <AeroInput accessibilityLabel="Название буфета" value={title} onChangeText={setTitle}
             style={styles.input} maxLength={255} editable={!busy} />
         </View>
         <View style={styles.field}>
           <Text style={styles.seller}>Адрес</Text>
-          <TextInput accessibilityLabel="Адрес буфета" value={address} onChangeText={setAddress}
+          <AeroInput accessibilityLabel="Адрес буфета" value={address} onChangeText={setAddress}
             style={styles.input} maxLength={255} editable={!busy} />
         </View>
         <UiButton title={busy ? 'Создаём…' : 'Создать буфет'} onPress={() => void save()}
@@ -277,11 +283,11 @@ function SellerPicker({ token, selected, disabled, onToggle }: PickerProps) {
 
   return (
     <View style={styles.choices}>
-      <TextInput accessibilityLabel="Поиск продавщиц" placeholder="Имя или логин"
+      <AeroInput accessibilityLabel="Поиск продавщиц" placeholder="Имя или логин"
         placeholderTextColor={Colors.light.textSecondary} value={query} editable={!disabled}
         onChangeText={(text) => { setQuery(text); setPage(0); }}
         autoCapitalize="none" autoCorrect={false} style={styles.input} />
-      {!current && <ActivityIndicator accessibilityLabel="Загрузка продавщиц" color="#e6373b" />}
+      {!current && <AeroLoading label="Загрузка продавщиц" />}
       {!!current?.error && <>
         <Text accessibilityRole="alert" style={styles.error}>{current.error}</Text>
         <UiButton title="Повторить" variant="light" onPress={() => setRevision((value) => value + 1)} disabled={disabled} />
@@ -320,21 +326,18 @@ function SellerOption({ title, username, selected, disabled, onPress }: {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.light.background },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { alignSelf: 'center', width: '100%', maxWidth: MaxContentWidth, ...TabCardInsets, gap: 12 },
   create: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16 },
-  card: { padding: 14, gap: 8, borderRadius: 16, backgroundColor: '#fff', ...Shadows.card },
+  card: { padding: 14, gap: 8, borderRadius: 16, backgroundColor: Aero.surface, borderWidth: 1, borderColor: Aero.rim, ...Shadows.card },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
-  name: { color: '#161616', fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  name: { color: Aero.ink, fontSize: 16, fontWeight: '700', flexShrink: 1 },
   muted: { color: Colors.light.textSecondary, fontSize: 14 },
-  seller: { color: '#161616', fontSize: 14, fontWeight: '600' },
-  badge: { borderRadius: 8, paddingVertical: 4, paddingHorizontal: 8, fontSize: 13 },
-  open: { color: '#267345', backgroundColor: '#eaf6ee' },
-  closed: { color: '#60646c', backgroundColor: '#f0f0f3' },
+  seller: { color: Aero.ink, fontSize: 14, fontWeight: '600' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   error: { color: '#a02125' },
   field: { gap: 4 },
-  input: { paddingHorizontal: 12, minHeight: 44, backgroundColor: Colors.light.backgroundElement, borderRadius: 10, color: '#161616' },
+  input: { ...AeroField, paddingHorizontal: 12, minHeight: 44, borderRadius: 10, },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 10,
     borderRadius: 10, backgroundColor: '#f8eaea',
@@ -343,7 +346,7 @@ const styles = StyleSheet.create({
   choices: { gap: 6, padding: 4 },
   option: {
     padding: 10, minHeight: 44, flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'space-between', gap: 8, borderRadius: 10, backgroundColor: '#f1f1f1',
+    justifyContent: 'space-between', gap: 8, borderRadius: 10, backgroundColor: Aero.field,
   },
   selected: { backgroundColor: '#f8eaea' },
   optionText: { flexShrink: 1, gap: 2 },

@@ -1,8 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
+import { AeroPopover, AeroScrim } from '@/components/aero-popover';
+import { AeroIconButton } from '@/components/aero-icon-button';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Shadows } from '@/constants/theme';
+import { Aero, Shadows } from '@/constants/theme';
 
 export function AdminDialog({ title, children, busy, onClose }: {
   title: string;
@@ -13,13 +14,12 @@ export function AdminDialog({ title, children, busy, onClose }: {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
+        <AeroScrim />
         <View style={styles.dialog} accessibilityViewIsModal>
+          <AeroPopover />
           <View style={styles.header}>
             <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" disabled={busy}
-              hitSlop={8} onPress={onClose} style={styles.close}>
-              <Ionicons name="close" size={24} color="#161616" />
-            </Pressable>
+            <AeroIconButton icon="close" label="Закрыть" disabled={busy} hitSlop={8} onPress={onClose} />
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
             {children}
@@ -32,15 +32,14 @@ export function AdminDialog({ title, children, busy, onClose }: {
 
 const styles = StyleSheet.create({
   backdrop: {
-    flex: 1, backgroundColor: '#0005', alignItems: 'center', justifyContent: 'center',
+    flex: 1, alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: 16, paddingVertical: 24,
   },
   dialog: {
     width: '100%', maxWidth: 460, maxHeight: '100%', padding: 18, gap: 12,
-    borderRadius: 20, backgroundColor: '#fff', ...Shadows.popover,
+    borderRadius: 20, backgroundColor: Aero.surface, ...Shadows.popover,
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { flexShrink: 1, fontSize: 20, fontWeight: '700', color: '#161616' },
-  close: { width: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  title: { flexShrink: 1, fontSize: 20, fontWeight: '700', color: Aero.ink },
   body: { gap: 12, paddingBottom: 2 },
 });

@@ -1,7 +1,10 @@
+import { AeroOrb } from '@/components/aero-orb';
+import type { Ionicons } from '@expo/vector-icons';
+import { AeroGloss } from '@/components/aero-gloss';
 import { BlurTargetView } from 'expo-blur';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
-import { createRef, useEffect, useState, type ReactNode, type RefObject } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { createRef, useEffect, useState, type ComponentProps, type RefObject } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,17 +12,13 @@ import { GlassBackground, supportsAndroidBlur } from '@/components/glass-backgro
 import { Shadows } from '@/constants/theme';
 import { getTabBarBottomOffset, TabBarHeight } from '@/hooks/use-tab-bar-inset';
 
-type TabItems = Record<string, { label: string; caption?: string; icon: ReactNode }>;
-
-function tabImage(source: ImageSourcePropType, size: number) {
-  return <Image source={source} resizeMode="contain" style={{ width: size, height: size }} />;
-}
+type TabItems = Record<string, { label: string; caption?: string; icon: ComponentProps<typeof Ionicons>['name'] }>;
 
 const buyerTabs: TabItems = {
-  home: { label: 'Главная', icon: tabImage(require('@/assets/bufet/home-icon.png'), 18) },
-  basket: { label: 'Корзина', icon: tabImage(require('@/assets/bufet/basket-icon.png'), 24) },
-  orders: { label: 'Мои заказы', caption: 'Заказы', icon: tabImage(require('@/assets/bufet/orders-icon.png'), 18) },
-  profile: { label: 'Профиль', icon: tabImage(require('@/assets/bufet/profile-icon.png'), 18) },
+  home: { label: 'Главная', icon: 'home-outline' },
+  basket: { label: 'Корзина', icon: 'basket-outline' },
+  orders: { label: 'Мои заказы', caption: 'Заказы', icon: 'receipt-outline' },
+  profile: { label: 'Профиль', icon: 'person-outline' },
 };
 const barPadding = 2;
 const selectionInset = 2;
@@ -87,7 +86,9 @@ export function FloatingTabBar<Id extends string>({ tabs, active, onSelect, onLo
         <GlassBackground key={blurKey} blurTarget={blurTarget} corners={barCorners} />
         {selectedIndex >= 0 && tabWidth > 2 * selectionInset && (
           <Animated.View pointerEvents="none"
-            style={[styles.selection, { width: tabWidth - 2 * selectionInset }, selectionStyle]} />
+            style={[styles.selection, { width: tabWidth - 2 * selectionInset }, selectionStyle]}>
+            <AeroGloss finish="lagoon" />
+          </Animated.View>
         )}
         {tabs.map((tab) => {
           const selected = active === tab.id;
@@ -101,7 +102,7 @@ export function FloatingTabBar<Id extends string>({ tabs, active, onSelect, onLo
               onLongPress={onLongPress ? () => onLongPress(tab.id) : undefined}
               style={styles.tab}>
               <View style={styles.icon} aria-hidden>
-                {tab.icon}
+                <AeroOrb icon={tab.icon} size={24} lens={false} tone={selected ? "green" : "blue"} />
               </View>
               <Text style={[styles.label, selected && styles.selectedLabel]} numberOfLines={1}>
                 {tab.caption ?? tab.label}
@@ -143,11 +144,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: barPadding, ...Shadows.navigation,
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 30, paddingHorizontal: 3 },
-  icon: { height: 24, alignItems: 'center', justifyContent: 'center', opacity: 0.85 },
-  label: { maxWidth: '100%', fontSize: 11, lineHeight: 14, color: '#333', opacity: 0.6, textAlign: 'center' },
-  selectedLabel: { color: '#000', fontWeight: '700' },
+  icon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  label: { maxWidth: '100%', fontSize: 11, lineHeight: 14, color: '#41657c', textAlign: 'center' },
+  selectedLabel: { color: '#063957', fontWeight: '700' },
   selection: {
     position: 'absolute', top: 3, bottom: 3, left: barPadding + selectionInset, borderRadius: (TabBarHeight - 6) / 2,
-    backgroundColor: 'rgba(250, 250, 250, 0.72)', ...Shadows.navigationSelection,
+    backgroundColor: '#c4e8fb', overflow: 'hidden', borderWidth: 1, borderColor: '#1685b7', ...Shadows.navigationSelection,
   },
 });

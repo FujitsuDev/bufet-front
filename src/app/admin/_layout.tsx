@@ -1,12 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Redirect } from 'expo-router';
 
 import AppTabs from '@/components/app-tabs';
 import { useAuth } from '@/context/AuthContext';
 
 const items = {
-  index: { label: 'Пользователи', icon: <Ionicons name="people-outline" size={19} color="#000" /> },
-  cafeterias: { label: 'Буфеты', icon: <Ionicons name="storefront-outline" size={18} color="#000" /> },
+  index: { label: 'Пользователи', icon: 'people-outline' as const },
+  cafeterias: { label: 'Буфеты', icon: 'storefront-outline' as const },
 };
 
 export default function AdminLayout() {

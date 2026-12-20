@@ -1,11 +1,23 @@
+import { AeroSwitch } from '@/components/aero-switch';
+import { AeroInput } from '@/components/aero-input';
+import { AeroRefresh } from '@/components/aero-refresh';
+import { AeroHeaderSurface } from '@/components/aero-header-surface';
+import { AeroPopover, AeroScrim } from '@/components/aero-popover';
+import { AeroIconButton } from '@/components/aero-icon-button';
+import { AeroEmpty, AeroLoading } from '@/components/aero-feedback';
+import { AeroOrb } from '@/components/aero-orb';
+import { AeroMist } from '@/components/aero-mist';
+import { AeroGlass } from '@/components/aero-glass';
+import { AeroGloss } from '@/components/aero-gloss';
+import { AeroBackdrop } from '@/components/aero-backdrop';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurTargetView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, Image, Modal, Pressable, RefreshControl,
-  ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View,
+  Alert, FlatList, Image, Modal, Pressable,
+  ScrollView, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -24,15 +36,15 @@ import { FloatingTabBar } from '@/components/app-tabs';
 import { supportsAndroidBlur } from '@/components/glass-background';
 import { CategoryChip } from '@/components/top-layout/categories-bar';
 import { SearchBar } from '@/components/top-layout/search-bar';
-import { Shadows } from '@/constants/theme';
+import { Aero, AeroField, Shadows } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 import { useCollapsingHeader } from '@/hooks/use-collapsing-header';
 
 const sellerTabs = [
-  { id: 'orders', label: 'Заказы', icon: <Ionicons name="receipt-outline" size={18} color="#000" /> },
-  { id: 'menu', label: 'Управление меню', caption: 'Меню', icon: <Ionicons name="restaurant-outline" size={18} color="#000" /> },
-  { id: 'history', label: 'История заказов', caption: 'История', icon: <Ionicons name="time-outline" size={18} color="#000" /> },
+  { id: 'orders', label: 'Заказы', icon: 'receipt-outline' as const },
+  { id: 'menu', label: 'Управление меню', caption: 'Меню', icon: 'restaurant-outline' as const },
+  { id: 'history', label: 'История заказов', caption: 'История', icon: 'time-outline' as const },
 ] as const;
 const SellerSurface = supportsAndroidBlur ? BlurTargetView : View;
 
@@ -298,6 +310,7 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
 
     return (
       <SafeAreaView style={styles.root}>
+        <AeroBackdrop vivid tone="mint" />
         <Pressable accessibilityRole="button" accessibilityLabel="Выйти" disabled={busy}
           onPress={() => void finishShift(true)} style={styles.welcomeLogout} hitSlop={8}>
           <Ionicons name="log-out-outline" size={23} color="#151515" />
@@ -326,6 +339,7 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
             </Pressable>
             {showCafeterias && cafeteria && (
               <View accessibilityRole="menu" style={styles.welcomeDropdownList}>
+                <AeroPopover radius={12} />
                 <Pressable
                   accessibilityRole="menuitem"
                   accessibilityState={{ selected: hasSelection }}
@@ -336,7 +350,7 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
                   style={({ pressed }) => [styles.welcomeDropdownOption, (pressed || hasSelection) && styles.welcomeDropdownSelected]}
                 >
                   <Text style={styles.place}>{cafeteria.title}</Text>
-                  {hasSelection && <Ionicons name="checkmark" size={20} color="#e00000" />}
+                  {hasSelection && <Ionicons name="checkmark" size={20} color="#227340" />}
                 </Pressable>
               </View>
             )}
@@ -362,11 +376,12 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
               marginLeft: 29 * welcomeScale, marginRight: 13 * welcomeScale,
             }, pressed && styles.disabled]}
           >
+            <AeroGloss finish="lime" />
             <Text style={[styles.welcomeActionText, { fontSize: 14 * welcomeScale }]}>
               {busy ? 'Открываем…' : 'Начать смену'}
             </Text>
           </Pressable>
-          {!cafeteria && !error && <ActivityIndicator style={styles.welcomeFeedback} color="#f00000" />}
+          {!cafeteria && !error && <AeroLoading style={styles.welcomeFeedback} />}
           {!!error && <Text accessibilityRole="alert" style={[styles.error, styles.welcomeFeedback]}>{error}</Text>}
           {error && !cafeteria && (
             <UiButton title="Повторить" variant="light" onPress={() => void refresh()} disabled={refreshing} />
@@ -386,12 +401,17 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
 
   return (
     <View style={styles.root}>
+      <AeroBackdrop tone="mint" />
       <SellerSurface ref={blurTarget} style={styles.root}>
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.root}>
       <View style={styles.header}>
-        <Text style={section !== 'orders' ? styles.heading : styles.place} numberOfLines={1}>
+        <AeroHeaderSurface tone="mint" />
+        <View style={styles.headerTitle}>
+          <AeroOrb icon={section === 'history' ? 'time-outline' : section === 'menu' ? 'restaurant-outline' : 'receipt-outline'} size={34} />
+          <Text style={section !== 'orders' ? styles.heading : styles.place} numberOfLines={1}>
           {section === 'history' ? 'История выдач' : section === 'menu' ? 'Управление меню' : cafeteria?.title ?? 'Буфет'}
-        </Text>
+          </Text>
+        </View>
         <Pressable accessibilityLabel="Выйти" disabled={busy} onPress={() => void finishShift(true)} hitSlop={8}>
           <Ionicons name="log-out-outline" size={23} color="#151515" />
         </Pressable>
@@ -402,12 +422,12 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
           start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
           style={styles.accepting}
         >
-          {cafeteria.active && !cafeteria.onBreak && <View pointerEvents="none" style={styles.acceptingHighlight} />}
-          <Text style={[styles.acceptingText, cafeteria.onBreak && styles.breakText]}>
+          {!cafeteria.onBreak && <AeroGloss finish={cafeteria.active ? 'green' : 'danger'} />}
+          <Text style={[styles.acceptingText, cafeteria.onBreak ? styles.breakText : !cafeteria.active && styles.closedText]}>
             {cafeteria.onBreak ? 'Буфет на перерыве' : 'Приём заказов'}
           </Text>
-          <Switch accessibilityLabel="Приём заказов" value={cafeteria.active} disabled={busy}
-            trackColor={{ true: intakeTrack, false: intakeTrack }} thumbColor="#fff"
+          <AeroSwitch label="Приём заказов" value={cafeteria.active} disabled={busy}
+            trackColor={intakeTrack}
             onValueChange={(active) => void mutate(
               () => sellerApi.switchStatus(token, active),
               async () => { setCafeteria(await sellerApi.cafeteria(token)); },
@@ -438,13 +458,13 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
         contentContainerStyle={[styles.list, section === 'menu'
           ? { paddingTop: filtersHeight + 12, paddingBottom: tabBarInset + 48 + 20 }
           : { paddingBottom: tabBarInset + 16 }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh}
+        refreshControl={<AeroRefresh refreshing={refreshing} onRefresh={refresh}
           progressViewOffset={section === 'menu' ? filtersHeight : undefined} />}>
         {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-        {!cafeteria && !error && <ActivityIndicator color="#ff4a4c" />}
+        {!cafeteria && !error && <AeroLoading />}
         {section === 'orders' && cafeteria && <>
           <Text style={styles.heading}>{activeQueue.title}</Text>
-          {shownOrders.length === 0 && <Text style={styles.muted}>Заказов в этой очереди пока нет.</Text>}
+          {shownOrders.length === 0 && <AeroEmpty label="Заказов в этой очереди пока нет" icon="receipt-outline" />}
           {shownOrders.map((order) => <OrderCard key={order.id} order={order} queue={activeQueue} busy={busy} onAction={orderAction} />)}
         </>}
         {section === 'history' && <>
@@ -464,11 +484,13 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
             </Pressable>
           </View>
           <View style={styles.card}>
+          <AeroGlass radius={20} />
             <Text style={styles.muted}>Чек за день · выдано заказов: {issued.length}</Text>
             <Text style={styles.heading}>{money(dayTotal)}</Text>
           </View>
           {issued.length === 0 && <Text style={styles.muted}>В этот день выдач не было.</Text>}
           {issued.map((order) => <View key={order.id} style={styles.card}>
+            <AeroMist radius={20} drops />
             <Text style={styles.cardTitle}>Заказ №{order.id}</Text>
             <Text style={styles.muted}>Выдан {displayDay(historyDate)} в {order.pickupTime?.slice(11, 16)}</Text>
             {!!order.clientName && <Text style={styles.muted}>{order.clientName}</Text>}
@@ -477,8 +499,9 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
           </View>)}
         </>}
         {section === 'menu' && <>
-          {shownPositions.length === 0 && <Text style={styles.muted}>Позиции не найдены.</Text>}
+          {shownPositions.length === 0 && <AeroEmpty label="Позиции не найдены" icon="restaurant-outline" />}
           {shownPositions.map((position) => <View key={position.id} style={[styles.card, styles.position]}>
+            <AeroGlass radius={20} />
             {position.product.pictureUrl
               ? <Image source={{ uri: position.product.pictureUrl }} style={styles.picture} />
               : <View style={styles.picture}><Ionicons name="restaurant-outline" size={24} color="#787878" /></View>}
@@ -486,27 +509,25 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
               <Text style={styles.cardTitle}>{position.product.name}</Text>
               <Text style={styles.price}>{rubles.format(position.pricePerUnit)}</Text>
               <View style={styles.row}>
-                <Pressable accessibilityLabel="Уменьшить остаток" disabled={busy || position.availableCount === 0}
+                <AeroIconButton icon="remove" label="Уменьшить остаток" tone="blue" size={26} disabled={busy || position.availableCount === 0}
                   onPress={() => void mutate(
                     () => sellerApi.updatePosition(token, position.id, { availableCount: position.availableCount - 1, expectedVersion: position.version }), reloadMenu,
-                  )}><Ionicons name="remove-circle-outline" size={26} color="#222" /></Pressable>
+                  )} />
                 <Text style={styles.darkText}>{position.availableCount}</Text>
-                <Pressable accessibilityLabel="Увеличить остаток" disabled={busy}
+                <AeroIconButton icon="add" label="Увеличить остаток" tone="lime" size={26} disabled={busy}
                   onPress={() => void mutate(
                     () => sellerApi.updatePosition(token, position.id, { availableCount: position.availableCount + 1, expectedVersion: position.version }), reloadMenu,
-                  )}><Ionicons name="add-circle-outline" size={26} color="#222" /></Pressable>
+                  )} />
                 <View style={styles.spacer} />
-                <Pressable accessibilityLabel="Изменить позицию" disabled={busy}
-                  onPress={() => setEditor({ positionId: position.id, version: position.version, product: position.product, count: String(position.availableCount), price: String(position.pricePerUnit) })}>
-                  <Ionicons name="create-outline" size={22} color="#222" />
-                </Pressable>
-                <Pressable accessibilityLabel="Удалить позицию" disabled={busy}
+                <AeroIconButton icon="create-outline" label="Изменить позицию" tone="blue" size={26} disabled={busy}
+                  onPress={() => setEditor({ positionId: position.id, version: position.version, product: position.product, count: String(position.availableCount), price: String(position.pricePerUnit) })} />
+                <AeroIconButton icon="trash-outline" label="Удалить позицию" tone="danger" size={26} disabled={busy}
                   onPress={() => Alert.alert('Удалить позицию?', position.product.name, [
                     { text: 'Назад', style: 'cancel' },
                     { text: 'Удалить', style: 'destructive', onPress: () => void mutate(
                       () => sellerApi.deletePosition(token, position.id), reloadMenu,
                     ) },
-                  ])}><Ionicons name="trash-outline" size={22} color="#ac2827" /></Pressable>
+                  ])} />
               </View>
             </View>
           </View>)}
@@ -531,7 +552,8 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
         <Pressable accessibilityRole="button" accessibilityLabel="Добавить позицию" disabled={busy || !cafeteria}
           onPress={() => setEditor({ count: '0', price: '' })}
           style={[styles.addButton, (busy || !cafeteria) && styles.disabled]}>
-          <Ionicons name="add" size={27} color="#fff" />
+          <AeroGloss finish="lime" />
+          <Ionicons name="add" size={27} color="#173900" />
         </Pressable>
       </View>}
       </SafeAreaView>
@@ -554,6 +576,7 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
         {editor && <SafeAreaView style={styles.overlay}>
           <GestureDetector gesture={sheetGesture} touchAction={editingProduct ? 'none' : 'auto'}>
           <Animated.View style={[styles.sheet, sheetMotion]}>
+            <AeroPopover radius={22} />
             <Text style={styles.heading}>{editor.positionId ? 'Изменить позицию' : 'Добавить позицию'}</Text>
             {editor.product
               ? <Text style={styles.cardTitle}>{editor.product.name}</Text>
@@ -562,9 +585,9 @@ function SellerWorkspace({ token, onLogout }: { token: string; onLogout: () => v
                 {addable.map((product) => <Pressable key={product.id} style={styles.pick}
                   onPress={() => setEditor({ ...editor, product })}><Text style={styles.darkText}>{product.name}</Text></Pressable>)}
               </ScrollView>}
-            <TextInput accessibilityLabel="Цена" placeholder="Цена, ₽" keyboardType="decimal-pad" style={styles.input}
+            <AeroInput accessibilityLabel="Цена" placeholder="Цена, ₽" keyboardType="decimal-pad" style={styles.input}
               value={editor.price} editable={!busy} onChangeText={(price) => setEditor({ ...editor, price })} />
-            <TextInput accessibilityLabel="Остаток" placeholder="Остаток" keyboardType="number-pad" style={styles.input}
+            <AeroInput accessibilityLabel="Остаток" placeholder="Остаток" keyboardType="number-pad" style={styles.input}
               value={editor.count} editable={!busy} onChangeText={(count) => setEditor({ ...editor, count })} />
             <UiButton title="Сохранить" disabled={busy || !editor.product} onPress={savePosition} />
             <UiButton title="Закрыть" variant="light" disabled={busy} onPress={() => setEditor(undefined)} />
@@ -602,6 +625,7 @@ function ShiftTimePicker({ label, value, expanded, controlHeight, disabled, onTo
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={15} color="#737373" />
       </Pressable>
       {expanded && <View style={styles.timeDropdown}>
+        <AeroPopover radius={12} />
         <FlatList data={shiftTimeOptions} keyExtractor={(item) => item} nestedScrollEnabled
           initialScrollIndex={Math.max(0, shiftTimeOptions.indexOf(value) - 2)}
           getItemLayout={(_, index) => ({ index, length: timeOptionHeight, offset: index * timeOptionHeight })}
@@ -609,7 +633,7 @@ function ShiftTimePicker({ label, value, expanded, controlHeight, disabled, onTo
             <Pressable accessibilityRole="button" aria-selected={item === value} onPress={() => onSelect(item)}
               style={[styles.timeOption, item === value && styles.welcomeDropdownSelected]}>
               <Text style={styles.place}>{item}</Text>
-              {item === value && <Ionicons name="checkmark" size={17} color="#e00000" />}
+              {item === value && <Ionicons name="checkmark" size={17} color="#227340" />}
             </Pressable>
           )} />
       </View>}
@@ -659,8 +683,10 @@ function HistoryCalendar({ selected, onSelect, onClose }: {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.calendarBackdrop}>
+        <AeroScrim />
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} />
         <View style={styles.calendar} accessibilityViewIsModal>
+          <AeroPopover />
           <View style={styles.historyDate}>
             <Pressable accessibilityRole="button" accessibilityLabel="Предыдущий месяц" hitSlop={8} onPress={() => changeMonth(-1)}>
               <Ionicons name="chevron-back" size={22} color="#151515" />
@@ -702,6 +728,7 @@ function OrderCard({ order, queue, busy, onAction }: {
 }) {
   return (
     <View style={styles.card}>
+      <AeroGlass radius={20} />
       <Text style={styles.cardTitle}>Заказ №{order.id}</Text>
       {!!order.clientName && <Text style={styles.muted}>{order.clientName}</Text>}
       {order.items.map((item) => <Text key={item.id} style={styles.muted}>{item.productName} · {item.count} шт.</Text>)}
@@ -718,34 +745,36 @@ function OrderCard({ order, queue, busy, onAction }: {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#fff' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 18 },
-  place: { flexShrink: 1, fontSize: 16, fontWeight: '600', color: '#151515' },
-  heading: { flexShrink: 1, fontSize: 22, fontWeight: '700', color: '#151515' },
+  root: { flex: 1, backgroundColor: 'transparent' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 14, marginHorizontal: 12, marginTop: 6,
+    borderRadius: 18, borderWidth: 1, borderColor: '#9ed3ed', boxShadow: '0 3px 8px #07568145' },
+  headerTitle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  place: { flexShrink: 1, fontSize: 16, fontWeight: '600', color: Aero.ink },
+  heading: { flexShrink: 1, fontSize: 22, fontWeight: '700', color: Aero.ink },
   accepting: { marginHorizontal: 16, borderRadius: 12, minHeight: 50, paddingHorizontal: 22,
     overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   welcome: { flex: 1, alignSelf: 'center', width: '100%', maxWidth: 520, justifyContent: 'center' },
-  welcomeTitle: { textAlign: 'center', fontWeight: '400', color: '#000' },
+  welcomeTitle: { textAlign: 'center', fontWeight: '400', color: Aero.ink },
   welcomeDropdown: { position: 'relative', zIndex: 3 },
   welcomeSelector: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    gap: 8, paddingHorizontal: 14, backgroundColor: '#f0f0f0' },
-  welcomePlaceholder: { flexShrink: 1, color: '#767676' },
-  welcomeSelectedText: { color: '#151515' },
+    gap: 8, paddingHorizontal: 14, backgroundColor: Aero.field },
+  welcomePlaceholder: { flexShrink: 1, color: Aero.muted },
+  welcomeSelectedText: { color: Aero.ink },
   welcomeDropdownList: { position: 'absolute', top: '100%', left: 0, right: 0,
-    zIndex: 4, backgroundColor: '#fff', borderRadius: 12, padding: 5,
-    borderWidth: 1, borderColor: '#e8e8e8',
+    zIndex: 4, backgroundColor: Aero.surface, borderRadius: 12, padding: 5,
+    borderWidth: 1, borderColor: Aero.rim,
     ...Shadows.popover },
   welcomeDropdownOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     gap: 12, paddingHorizontal: 14, minHeight: 46, borderRadius: 8 },
-  welcomeDropdownSelected: { backgroundColor: '#f5f5f5' },
-  welcomeAction: { backgroundColor: '#f00000', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
-  welcomeActionText: { color: '#fff', fontWeight: '700', textAlign: 'center' },
+  welcomeDropdownSelected: { backgroundColor: Aero.field },
+  welcomeAction: { backgroundColor: Aero.blue, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  welcomeActionText: { color: '#173900', fontWeight: '700', textAlign: 'center' },
   welcomeFeedback: { marginTop: 10, textAlign: 'center' },
   welcomeLogout: { alignSelf: 'flex-end', marginRight: 20, padding: 8, marginBottom: -39, zIndex: 5 },
   welcomeTimes: { flexDirection: 'row', gap: 10, marginTop: 14, zIndex: 2 },
   welcomeTimeColumn: { flex: 1, minWidth: 0, gap: 5 },
   timeDropdown: { height: timeOptionHeight * 4 + 10, padding: 5, borderRadius: 12,
-    backgroundColor: '#fff', borderWidth: 1, borderColor: '#e8e8e8', ...Shadows.popover },
+    backgroundColor: Aero.surface, borderWidth: 1, borderColor: Aero.rim, ...Shadows.popover },
   timeOption: { height: timeOptionHeight, paddingHorizontal: 10, borderRadius: 8,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   shiftActions: { paddingHorizontal: 16, paddingTop: 8 },
@@ -753,49 +782,46 @@ const styles = StyleSheet.create({
   shiftActionButton: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: 12 },
   historyDate: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10 },
   dateButton: { flexDirection: 'row', alignItems: 'center', gap: 7, padding: 6 },
-  calendarBackdrop: { flex: 1, backgroundColor: '#0004', justifyContent: 'center', alignItems: 'center', padding: 18 },
-  calendar: { width: '100%', maxWidth: 384, backgroundColor: '#fff', borderRadius: 20, padding: 12, gap: 10 },
-  calendarMonth: { color: '#151515', fontSize: 16, fontWeight: '700' },
+  calendarBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 18 },
+  calendar: { width: '100%', maxWidth: 384, backgroundColor: Aero.surface, borderRadius: 20, padding: 12, gap: 10 },
+  calendarMonth: { color: Aero.ink, fontSize: 16, fontWeight: '700' },
   calendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   calendarCell: { width: '14.285%', minHeight: 40, alignItems: 'center', justifyContent: 'center' },
-  calendarWeekday: { color: '#656565', textAlign: 'center', lineHeight: 40 },
-  calendarDay: { width: 32, lineHeight: 32, textAlign: 'center', color: '#151515', borderRadius: 16, overflow: 'hidden' },
-  calendarSelected: { backgroundColor: '#e6373b', color: '#fff', fontWeight: '700' },
+  calendarWeekday: { color: Aero.muted, textAlign: 'center', lineHeight: 40 },
+  calendarDay: { width: 32, lineHeight: 32, textAlign: 'center', color: Aero.ink, borderRadius: 16, overflow: 'hidden' },
+  calendarSelected: { backgroundColor: Aero.blue, color: '#fff', fontWeight: '700' },
   calendarFuture: { color: '#aaa' },
   acceptingText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  closedText: { color: '#76261c' },
   breakText: { color: '#332500' },
-  acceptingHighlight: {
-    position: 'absolute', right: -15, top: -13, width: 43, height: 80,
-    backgroundColor: 'rgba(27, 249, 118, 0.25)', transform: [{ skewX: '-27deg' }],
-  },
   tabs: { flexDirection: 'row', justifyContent: 'space-between', gap: 6, padding: 14, borderBottomWidth: 3, borderBottomColor: '#ff4a4c' },
   filterViewport: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
-  filters: { paddingHorizontal: 16, paddingBottom: 16, backgroundColor: '#fff',
+  filters: { paddingHorizontal: 16, paddingBottom: 16, backgroundColor: Aero.surface, borderWidth: 1, borderColor: Aero.rim,
     borderBottomLeftRadius: 24, borderBottomRightRadius: 24, ...Shadows.header },
   filterUpper: { gap: 8, paddingBottom: 8 },
-  filterPlace: { fontSize: 18, fontWeight: '600', color: '#151515', textAlign: 'center' },
-  content: { flex: 1, backgroundColor: '#f9f9f9' },
+  filterPlace: { fontSize: 18, fontWeight: '600', color: Aero.ink, textAlign: 'center' },
+  content: { flex: 1, backgroundColor: 'transparent' },
   list: { padding: 16, gap: 12 },
-  card: { backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 8 },
-  cardTitle: { fontSize: 18, fontWeight: '700', color: '#151515' },
-  darkText: { color: '#151515' },
-  muted: { color: '#656565', fontSize: 15 },
+  card: { backgroundColor: Aero.surface, borderWidth: 1, borderColor: Aero.rim, borderRadius: 20, padding: 16, gap: 8 },
+  cardTitle: { fontSize: 18, fontWeight: '700', color: Aero.ink },
+  darkText: { color: Aero.ink },
+  muted: { color: Aero.muted, fontSize: 15 },
   error: { color: '#a12626' },
-  price: { color: '#151515', fontSize: 18, fontWeight: '700' },
-  orderPrice: { color: '#151515', fontSize: 21, fontWeight: '700', alignSelf: 'flex-end' },
+  price: { color: Aero.ink, fontSize: 18, fontWeight: '700' },
+  orderPrice: { color: Aero.ink, fontSize: 21, fontWeight: '700', alignSelf: 'flex-end' },
   actions: { flexDirection: 'row', gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   spacer: { flex: 1 },
   position: { flexDirection: 'row', gap: 12 },
   positionBody: { flex: 1, gap: 8 },
-  picture: { width: '29%', minHeight: 94, borderRadius: 12, backgroundColor: '#f1f1f1', justifyContent: 'center', alignItems: 'center' },
+  picture: { width: '29%', minHeight: 94, borderRadius: 12, backgroundColor: Aero.field, justifyContent: 'center', alignItems: 'center' },
   disabled: { opacity: 0.45 },
-  input: { padding: 12, borderRadius: 12, backgroundColor: '#f1f1f1', color: '#151515' },
+  input: { ...AeroField, padding: 12, borderRadius: 12, },
   addArea: { position: 'absolute', right: 18 },
-  addButton: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#e6373b',
+  addButton: { width: 48, height: 48, borderRadius: 24, overflow: 'hidden', backgroundColor: '#b5e958',
     alignItems: 'center', justifyContent: 'center', ...Shadows.popover },
   overlay: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { gap: 12, padding: 20, backgroundColor: '#fff', borderTopLeftRadius: 22, borderTopRightRadius: 22 },
+  sheet: { gap: 12, padding: 20, backgroundColor: Aero.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22 },
   gestureRoot: { flex: 1 },
   productPicker: { maxHeight: 220 },
   pick: { paddingVertical: 12, borderBottomWidth: 1, borderColor: '#eee' },

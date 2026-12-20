@@ -1,9 +1,11 @@
+import { AeroOrb } from '@/components/aero-orb';
+import { AeroHeaderSurface } from '@/components/aero-header-surface';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Shadows, Spacing } from '@/constants/theme';
+import { Aero, Shadows, Spacing } from '@/constants/theme';
 
 import { Bufet, BufetSelector } from './bufet-selector';
 import { CategoriesBar, Category } from './categories-bar';
@@ -55,11 +57,15 @@ export function TopLayout({
                     { paddingLeft: insets.left + Spacing.three, paddingRight: insets.right + Spacing.three },
                 ]}
             >
+                <AeroHeaderSurface radius={0} />
                 <View>
                     <View style={styles.upper} onLayout={(event) => setUpper(event.nativeEvent.layout.height)}>
                         <BufetSelector onSelectBufet={onSelectBufet} />
                         <SearchBar value={searchQuery} onChangeText={handleSearchChange} onFocusChange={onSearchFocusChange} />
-                        <Text style={[CategoryHeadingStyle, styles.categoryTitle]}>Категории</Text>
+                        <View style={styles.categoryTitle}>
+                            <AeroOrb icon="grid-outline" size={25} />
+                            <Text style={CategoryHeadingStyle}>Категории</Text>
+                        </View>
                     </View>
                 </View>
                 <View onLayout={(event) => setCategories(event.nativeEvent.layout.height)}>
@@ -72,15 +78,15 @@ export function TopLayout({
     );
 }
 
-export const CategoryHeadingStyle = { fontSize: 18, fontWeight: '700', color: '#000' } as const;
+export const CategoryHeadingStyle = { fontSize: 18, fontWeight: '700', color: Aero.ink } as const;
 const styles = StyleSheet.create({
     viewport: { overflow: 'hidden' },
     overlay: { position: 'absolute', top: 0, left: 0, right: 0 },
-    statusBackground: { backgroundColor: '#fff' },
+    statusBackground: { backgroundColor: Aero.card },
     upper: { flexShrink: 0, gap: 8, paddingBottom: 20 },
-    categoryTitle: { marginTop: 8 },
+    categoryTitle: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
     shadow: {
-        backgroundColor: '#fff',
+        backgroundColor: Aero.card,
         borderBottomLeftRadius: 24,
         borderBottomRightRadius: 24,
         ...Shadows.header,

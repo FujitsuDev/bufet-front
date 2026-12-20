@@ -1,7 +1,13 @@
+import { AeroRefresh } from '@/components/aero-refresh';
+import { AeroPopover, AeroScrim } from '@/components/aero-popover';
+import { AeroEmpty, AeroLoading } from '@/components/aero-feedback';
+import { AeroBadge } from '@/components/aero-badge';
+import { AeroGlass } from '@/components/aero-glass';
+import { AeroBackdrop } from '@/components/aero-backdrop';
 import { Inter_400Regular, Inter_600SemiBold, useFonts } from '@expo-google-fonts/inter';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getBufets } from '@/api/bufets';
@@ -12,7 +18,7 @@ import { clientOrders, isPastOrder, money, orderStatusLabels, type ClientOrder, 
 import { TabPageHeader } from '@/components/tab-page-header';
 import type { Product } from '@/components/product-card';
 import { UiButton } from '@/components/ui-button';
-import { CafeteriaTitle, Shadows, TabCardInsets } from '@/constants/theme';
+import { Aero, CafeteriaTitle, Shadows, TabCardInsets } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 
@@ -133,15 +139,16 @@ export default function OrdersScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.root}>
-      <TabPageHeader title="Мои заказы" />
+      <AeroBackdrop />
+      <TabPageHeader title="Мои заказы" icon="receipt-outline" />
       <View style={styles.screen}>
         <ScrollView
           contentContainerStyle={[TabCardInsets, { paddingBottom: tabBarInset + 18 }]}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+          refreshControl={<AeroRefresh refreshing={refreshing} onRefresh={refresh} />}
         >
           {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
-          {!orders && !error && <Text style={[styles.muted, regular]}>Загружаем заказы…</Text>}
-          {activeOrders?.length === 0 && <Text style={[styles.muted, regular]}>Активных заказов пока нет.</Text>}
+          {!orders && !error && <AeroLoading label="Загрузка заказов" />}
+          {activeOrders?.length === 0 && <AeroEmpty label="Активных заказов пока нет" icon="receipt-outline" />}
           {[...groups.entries()].map(([id, group]) => (
             <View key={id} style={styles.group}>
               <Text style={[styles.cafeteria, regular]}>{cafeteriaNames.get(id) ?? group[0].cafeteriaAddress}</Text>
@@ -152,11 +159,10 @@ export default function OrdersScreen() {
                   onPress={() => setSelectedOrderId(order.id)}
                   style={({ pressed }) => [styles.card, pressed && styles.pressed]}
                 >
+                  <AeroGlass />
                   <View style={styles.cardHeader}>
                     <Text style={[styles.title, semibold]}>Заказ №{order.id}</Text>
-                    <View style={styles.statusBadge}>
-                      <Text style={[styles.status, semibold]}>{orderStatusLabels[order.status]}</Text>
-                    </View>
+                    <AeroBadge label={orderStatusLabels[order.status]} tone={orderTones[order.status]} />
                   </View>
                   <View style={styles.cardBody}>
                     <View style={styles.items}>
@@ -180,18 +186,21 @@ export default function OrdersScreen() {
       <Modal visible={!!selectedOrder && !editor} transparent animationType="fade"
         onRequestClose={() => setSelectedOrderId(undefined)}>
         {selectedOrder && <View style={styles.actionOverlay}>
+          <AeroScrim />
           <View style={styles.actionPanel}>
+            <AeroPopover radius={16} />
             <Text style={[styles.title, semibold]}>Заказ №{selectedOrder.id}</Text>
             <Text style={[styles.muted, regular]}>{orderStatusLabels[selectedOrder.status]}</Text>
-            {editable(selectedOrder) && <UiButton variant="soft" title="Изменить" disabled={busy}
+            {editable(selectedOrder) && <UiButton variant="light" title="Изменить" disabled={busy}
               onPress={() => { setSelectedOrderId(undefined); void openEditor(selectedOrder); }} />}
             <UiButton variant="soft" title="Отменить заказ" disabled={busy} onPress={() => cancelOrder(selectedOrder)} />
-            <UiButton variant="soft" title="Закрыть" onPress={() => setSelectedOrderId(undefined)} />
+            <UiButton variant="light" title="Закрыть" onPress={() => setSelectedOrderId(undefined)} />
           </View>
         </View>}
       </Modal>
       <Modal visible={!!editor} animationType="slide" onRequestClose={() => { if (!busy) setEditor(undefined); }}>
         {editor && <SafeAreaView style={styles.root}>
+          <AeroBackdrop />
           <ScrollView contentContainerStyle={styles.editor}>
             <Text style={styles.heading}>Заказ №{editor.orderId}</Text>
             {editor.lines.map((item) => <View key={item.productId} style={styles.row}>
@@ -206,8 +215,8 @@ export default function OrdersScreen() {
               })} />
             </View>)}
             <Text style={styles.total}>Итого {money(draftTotal)}</Text>
-            <UiButton variant="soft" title="Сохранить" onPress={() => void saveOrder()} disabled={busy || editor.lines.length === 0} />
-            <UiButton variant="soft" title="Закрыть" onPress={() => setEditor(undefined)} disabled={busy} />
+            <UiButton title="Сохранить" onPress={() => void saveOrder()} disabled={busy || editor.lines.length === 0} />
+            <UiButton variant="light" title="Закрыть" onPress={() => setEditor(undefined)} disabled={busy} />
             <Text style={styles.title}>Добавить из меню</Text>
             {editor.menu.filter((item) => item.availableCount > 0 && !draftProductIds.has(item.productId)).map((item) =>
               <View key={item.id} style={styles.row}>
@@ -223,31 +232,33 @@ export default function OrdersScreen() {
   );
 }
 
+const orderTones = {
+  NOT_PAID: 'amber', PAID: 'blue', ACCEPTED: 'amber', READY: 'green', DONE: 'green', CANCELLED: 'red',
+} as const;
+
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#f9f9f9' },
+  root: { flex: 1, backgroundColor: 'transparent' },
   screen: { flex: 1, alignSelf: 'center', width: '100%', maxWidth: 430 },
   regular: { fontFamily: 'Inter_400Regular' },
   semibold: { fontFamily: 'Inter_600SemiBold', fontWeight: 'normal' },
-  heading: { fontSize: 24, lineHeight: 29, color: '#000', marginBottom: 42 },
+  heading: { fontSize: 24, lineHeight: 29, color: Aero.ink, marginBottom: 42 },
   group: { gap: 16, marginBottom: 20 },
   cafeteria: { ...CafeteriaTitle, marginBottom: 4 },
   card: {
     paddingTop: 18, paddingBottom: 16, paddingHorizontal: 14,
-    borderRadius: 16, backgroundColor: '#fff', gap: 13, ...Shadows.card,
+    borderRadius: 16, backgroundColor: Aero.surface, borderWidth: 1, borderColor: Aero.rim, gap: 13, ...Shadows.card,
   },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6, paddingLeft: 4 },
-  title: { flexShrink: 1, color: '#000', fontSize: 18, lineHeight: 22, fontWeight: '600' },
-  statusBadge: { minHeight: 20, justifyContent: 'center', borderRadius: 10, backgroundColor: '#ff4a4c', paddingHorizontal: 8, paddingVertical: 2 },
-  status: { color: '#fff', fontSize: 11, lineHeight: 14, fontWeight: '600' },
+  title: { flexShrink: 1, color: Aero.ink, fontSize: 18, lineHeight: 22, fontWeight: '600' },
   cardBody: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   items: { flex: 1, gap: 9 },
   itemRow: { flexDirection: 'row', gap: 7 },
   itemNumber: { minWidth: 15, color: '#808080', fontSize: 16, lineHeight: 21 },
   itemText: { color: '#808080', fontSize: 16, lineHeight: 21 },
-  cardTotal: { alignSelf: 'flex-end', color: '#000', fontSize: 18, lineHeight: 21, fontWeight: '600' },
+  cardTotal: { alignSelf: 'flex-end', color: Aero.ink, fontSize: 18, lineHeight: 21, fontWeight: '600' },
   pressed: { opacity: 0.8 },
-  actionOverlay: { flex: 1, justifyContent: 'center', padding: 28, backgroundColor: '#0006' },
-  actionPanel: { padding: 20, gap: 12, backgroundColor: '#fff', borderRadius: 16 },
+  actionOverlay: { flex: 1, justifyContent: 'center', padding: 28 },
+  actionPanel: { padding: 20, gap: 12, backgroundColor: Aero.surface, borderWidth: 1, borderColor: Aero.rim, borderRadius: 16 },
   editor: { padding: 20, gap: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   line: { flex: 1 },

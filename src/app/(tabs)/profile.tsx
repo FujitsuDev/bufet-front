@@ -1,13 +1,18 @@
+import { AeroRefresh } from '@/components/aero-refresh';
+import { AeroGloss } from '@/components/aero-gloss';
+import { AeroEmpty, AeroLoading } from '@/components/aero-feedback';
+import { AeroMist } from '@/components/aero-mist';
+import { AeroBackdrop } from '@/components/aero-backdrop';
 import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getProfile, type Profile } from '@/api/auth';
 import { clientOrders, isPastOrder, type ClientOrder } from '@/api/orders';
 import { TabPageHeader } from '@/components/tab-page-header';
-import { Shadows, TabCardInsets } from '@/constants/theme';
+import { Aero, Shadows, TabCardInsets } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 
@@ -75,7 +80,8 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.root}>
-      <TabPageHeader title="Профиль" action={
+      <AeroBackdrop />
+      <TabPageHeader title="Профиль" icon="person-outline" action={
         <Pressable accessibilityRole="button" accessibilityLabel="Выйти" onPress={logout} style={styles.logout}>
           <Image source={require('@/assets/bufet/profile-logout.png')} style={styles.logoutIcon} />
         </Pressable>
@@ -83,7 +89,7 @@ export default function ProfileScreen() {
       <ScrollView
         style={styles.screen}
         contentContainerStyle={[TabCardInsets, { paddingBottom: tabBarInset + 18 }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => {
+        refreshControl={<AeroRefresh refreshing={refreshing} onRefresh={() => {
           setRefreshing(true);
           load();
         }} />}
@@ -91,7 +97,10 @@ export default function ProfileScreen() {
 
 
         <View style={styles.account}>
-          <Image source={require('@/assets/bufet/profile-avatar.png')} style={styles.avatar} resizeMode="cover" />
+          <View style={styles.avatarFrame}>
+            <AeroGloss finish="glass" />
+            <Image source={require('@/assets/bufet/profile-avatar.png')} style={styles.avatar} resizeMode="cover" />
+          </View>
           <View style={styles.accountInfo}>
             <Text style={[styles.name, semibold]}>{name ?? 'Профиль'}</Text>
             {!!profile?.preferred_username && <Text style={[styles.accountMeta, regular]}>@{profile.preferred_username}</Text>}
@@ -105,12 +114,12 @@ export default function ProfileScreen() {
         <View style={styles.history}>
           <Text accessibilityRole="header" style={[styles.historyTitle, bold]}>История:</Text>
           <View style={styles.groups}>
-            {!history && !historyError && <ActivityIndicator color="#151515" />}
+            {!history && !historyError && <AeroLoading />}
             {historyError && <Text accessibilityRole="alert" style={[styles.message, regular]}>
               Не удалось загрузить историю. Потяни вниз, чтобы повторить.
             </Text>}
             {history?.length === 0 && !historyError && (
-              <Text style={[styles.message, regular]}>Завершённых и отменённых заказов пока нет.</Text>
+              <AeroEmpty label="Завершённых и отменённых заказов пока нет" icon="time-outline" />
             )}
             {[...byDay.entries()].sort(([left], [right]) => right.localeCompare(left)).map(([day, group]) => (
               <View key={day} style={styles.day}>
@@ -121,6 +130,7 @@ export default function ProfileScreen() {
                   const hiddenItems = order.items.length - 3;
                   return (
                     <View key={order.id} style={styles.order}>
+                      <AeroMist drops />
                       <View style={styles.orderHeading}>
                         <Text style={[styles.orderTitle, semibold]}>Заказ</Text>
                         <Text style={[styles.total, semibold]}>{numberFormat.format(order.totalPrice)} руб.</Text>
@@ -156,13 +166,15 @@ export default function ProfileScreen() {
 }
 
 const card = {
-  backgroundColor: '#fff',
+  backgroundColor: Aero.surface,
+  borderWidth: 1,
+  borderColor: Aero.rim,
   borderRadius: 16,
   ...Shadows.card,
 } as const;
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#f9f9f9' },
+  root: { flex: 1, backgroundColor: 'transparent' },
   screen: { alignSelf: 'center', width: '100%', maxWidth: 430 },
   regular: { fontFamily: 'Inter_400Regular' },
   semibold: { fontFamily: 'Inter_600SemiBold', fontWeight: 'normal' },
@@ -170,20 +182,25 @@ const styles = StyleSheet.create({
   logout: { width: 36, minHeight: 29, alignItems: 'center', justifyContent: 'center' },
   logoutIcon: { width: 18, height: 18 },
   account: { alignItems: 'center', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 18, gap: 16, marginBottom: 12 },
-  avatar: { width: 108, height: 108, borderRadius: 54 },
+  avatarFrame: {
+    width: 116, height: 116, borderRadius: 58, alignItems: 'center', justifyContent: 'center',
+    overflow: 'hidden', borderWidth: 1, borderColor: '#f5ffff',
+    boxShadow: '0 4px 12px #397fa358, 0 0 9px #dcffff',
+  },
+  avatar: { width: 104, height: 104, borderRadius: 52, borderWidth: 1, borderColor: '#edfbff' },
   accountInfo: { width: '100%', alignItems: 'center', gap: 4 },
-  name: { fontSize: 24, lineHeight: 30, fontWeight: '600', color: '#151515', textAlign: 'center' },
+  name: { fontSize: 24, lineHeight: 30, fontWeight: '600', color: Aero.ink, textAlign: 'center' },
   accountMeta: { fontSize: 15, lineHeight: 20, color: '#737373', textAlign: 'center' },
   count: { fontSize: 13, lineHeight: 18, marginTop: 4 },
   history: { paddingTop: 13, paddingBottom: 12 },
-  historyTitle: { color: '#000', fontSize: 20, lineHeight: 24, fontWeight: '700' },
+  historyTitle: { color: Aero.ink, fontSize: 20, lineHeight: 24, fontWeight: '700' },
   groups: { marginTop: 22, gap: 12 },
   day: { gap: 8 },
-  date: { color: '#000', fontSize: 18, lineHeight: 22, fontWeight: '600' },
+  date: { color: Aero.ink, fontSize: 18, lineHeight: 22, fontWeight: '600' },
   order: { ...card, paddingTop: 14, paddingBottom: 14, paddingHorizontal: 18, gap: 6 },
   orderHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 6, marginBottom: 2 },
-  orderTitle: { color: '#000', fontSize: 18, lineHeight: 22, fontWeight: '600' },
-  total: { color: '#000', fontSize: 18, lineHeight: 22, fontWeight: '600' },
+  orderTitle: { color: Aero.ink, fontSize: 18, lineHeight: 22, fontWeight: '600' },
+  total: { color: Aero.ink, fontSize: 18, lineHeight: 22, fontWeight: '600' },
   itemRow: { flexDirection: 'row', gap: 8 },
   itemNumber: { color: '#808080', fontSize: 16, lineHeight: 21, minWidth: 14 },
   item: { flex: 1, color: '#808080', fontSize: 16, lineHeight: 21 },

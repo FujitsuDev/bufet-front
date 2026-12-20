@@ -1,20 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet } from 'react-native';
+import { AeroIconButton } from '@/components/aero-icon-button';
+import type { ComponentProps } from 'react';
 
 import { TabPageHeader } from '@/components/tab-page-header';
 import { MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 
-export function AdminPageHeader({ title }: { title: string }) {
+export function AdminPageHeader({ title, icon }: Pick<ComponentProps<typeof TabPageHeader>, 'title' | 'icon'>) {
   const { logout } = useAuth();
-  return <TabPageHeader title={title} maxWidth={MaxContentWidth} action={
-    <Pressable accessibilityRole="button" accessibilityLabel="Выйти" hitSlop={8}
-      onPress={logout} style={styles.logout}>
-      <Ionicons name="log-out-outline" size={23} color="#161616" />
-    </Pressable>
+  return <TabPageHeader title={title} icon={icon} tone="sapphire" maxWidth={MaxContentWidth} action={
+    <AeroIconButton icon="log-out-outline" label="Выйти" onPress={logout} hitSlop={8} />
   } />;
 }
-
-const styles = StyleSheet.create({
-  logout: { width: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
-});

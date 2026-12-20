@@ -1,8 +1,11 @@
-import { Image, Pressable, StyleSheet } from 'react-native';
+import { AeroPressReflection } from '@/components/aero-press-reflection';
+import { AeroMist } from '@/components/aero-mist';
+import { AeroCrystal } from '@/components/aero-crystal';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Aero, Shadows, Spacing } from '@/constants/theme';
 
 export interface Product {
   id: number;
@@ -30,7 +33,9 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
             pressed && styles.pressed,
           ]}
       >
-        <ThemedView style={styles.cardContent}>
+        {({ pressed }) => <ThemedView style={styles.cardContent}>
+          <AeroMist radius={18} drops />
+          <AeroPressReflection pressed={pressed} />
           <Image
               source={
                 typeof product.image === 'string'
@@ -48,10 +53,11 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
               {product.description}
             </ThemedText>
           )}
-          <ThemedText style={styles.price}>
-            {product.price} руб.
-          </ThemedText>
-        </ThemedView>
+          <View style={styles.priceBadge}>
+            <AeroCrystal material="lime" />
+            <ThemedText style={styles.price}>{product.price} руб.</ThemedText>
+          </View>
+        </ThemedView>}
       </Pressable>
   );
 }
@@ -60,7 +66,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     maxWidth: '49%',
-    margin: 3,
+    margin: 4,
+    borderRadius: 18,
+    ...Shadows.card,
   },
   pressed: {
     opacity: 0.8,
@@ -70,11 +78,19 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'white'
+    backgroundColor: Aero.card,
+    borderWidth: 1,
+    borderColor: '#dce9ef',
+    borderTopColor: '#ffffff',
+    overflow: 'hidden',
   },
   image: {
     width: '100%',
     aspectRatio: 1,
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e7eef2',
     marginBottom: Spacing.two,
   },
   title: {
@@ -92,10 +108,21 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: Spacing.one,
   },
+  priceBadge: {
+    overflow: 'hidden',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#86a85d',
+    borderTopColor: '#ffffff',
+    backgroundColor: '#b5e958',
+    boxShadow: '0 2px 3px #355f294d',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
   price: {
     fontSize: 14,
     fontWeight: '700',
-    opacity: 0.7,
+    color: '#163500',
     textAlign: 'center',
   },
 });

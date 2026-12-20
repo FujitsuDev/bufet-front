@@ -1,8 +1,13 @@
+import { AeroInput } from '@/components/aero-input';
+import { AeroEmpty, AeroLoading } from '@/components/aero-feedback';
+import { AeroBadge } from '@/components/aero-badge';
+import { AeroGlass } from '@/components/aero-glass';
+import { AeroBackdrop } from '@/components/aero-backdrop';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Pressable, ScrollView,
-  StyleSheet, Text, TextInput, useWindowDimensions, View,
+  Pressable, ScrollView,
+  StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,7 +16,7 @@ import { ApiError } from '@/api/client';
 import { AdminDialog } from '@/components/admin-dialog';
 import { AdminPageHeader } from '@/components/admin-page-header';
 import { UiButton } from '@/components/ui-button';
-import { Colors, MaxContentWidth, Shadows, TabCardInsets } from '@/constants/theme';
+import { Aero, AeroField, Colors, MaxContentWidth, Shadows, TabCardInsets } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 
@@ -86,14 +91,16 @@ function AdminUsers({ token, userId }: { token: string; userId?: string }) {
   const resultPage = current?.data?.page;
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <AdminPageHeader title="Пользователи" />
+      <AeroBackdrop tone="sapphire" />
+      <AdminPageHeader title="Пользователи" icon="people-outline" />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarInset + 18 }]}
         keyboardShouldPersistTaps="handled">
         <View style={styles.filters}>
+          <AeroGlass />
           <View style={[styles.toolbar, wide && styles.wideToolbar]}>
             <View style={[styles.search, wide && styles.wideSearch]}>
               <Ionicons name="search-outline" size={20} color={Colors.light.textSecondary} />
-              <TextInput value={query} onChangeText={(text) => { setQuery(text); setPage(0); }}
+              <AeroInput value={query} onChangeText={(text) => { setQuery(text); setPage(0); }}
                 accessibilityLabel="Поиск по имени, логину или почте" placeholder="Имя, логин или почта"
                 autoCapitalize="none" autoCorrect={false} returnKeyType="search"
                 placeholderTextColor={Colors.light.textSecondary} style={styles.searchInput} />
@@ -125,7 +132,7 @@ function AdminUsers({ token, userId }: { token: string; userId?: string }) {
           </View>
         </View>
         {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
-        {!current && <ActivityIndicator accessibilityLabel="Загрузка пользователей" color="#e6373b" style={styles.loading} />}
+        {!current && <AeroLoading label="Загрузка пользователей" style={styles.loading} />}
         {current?.error && (
           <View style={styles.empty}>
             <Text accessibilityLiveRegion="polite" style={styles.error}>{current.error}</Text>
@@ -135,7 +142,7 @@ function AdminUsers({ token, userId }: { token: string; userId?: string }) {
         {current?.data && (
           <View style={styles.accounts}>
             <Text style={styles.muted}>Найдено: {resultPage?.totalElements ?? 0}</Text>
-            {current.data.content.length === 0 && <Text style={styles.empty}>Пользователи не найдены</Text>}
+            {current.data.content.length === 0 && <AeroEmpty label="Пользователи не найдены" icon="people-outline" />}
             {wide && current.data.content.length > 0 && (
               <View style={styles.tableHeading}>
                 <Text style={[styles.label, styles.identity]}>Пользователь</Text>
@@ -148,6 +155,7 @@ function AdminUsers({ token, userId }: { token: string; userId?: string }) {
               const ownAccount = account.id === userId;
               return (
                 <View key={account.id} style={[styles.account, wide && styles.wideAccount]}>
+                  <AeroGlass />
                   <View style={wide ? styles.identity : styles.identityDetails}>
                     <Text style={styles.name}>{account.firstName} {account.lastName}</Text>
                     <Text style={styles.muted}>@{account.username}{ownAccount ? ' · Вы' : ''}</Text>
@@ -157,9 +165,8 @@ function AdminUsers({ token, userId }: { token: string; userId?: string }) {
                     <Text style={styles.role}>{account.role ? roleLabels[account.role] : 'Без роли'}</Text>
                   </View>
                   <View style={wide ? styles.statusColumn : undefined}>
-                    <Text style={[styles.status, account.enabled ? styles.active : styles.blocked]}>
-                      {account.enabled ? 'Активен' : 'Заблокирован'}
-                    </Text>
+                    <AeroBadge label={account.enabled ? 'Активен' : 'Заблокирован'}
+                      tone={account.enabled ? 'green' : 'red'} />
                   </View>
                   <View style={wide ? styles.actionColumn : undefined}>
                     {!ownAccount && <UiButton title="Управлять" accessibilityLabel={`Управлять @${account.username}`}
@@ -293,7 +300,7 @@ function AccountEditor({ editor, token, onClose, onSaved }: {
           {fields.map(({ key, label }) => (
             <View key={key} style={styles.field}>
               <Text style={styles.label}>{label}</Text>
-              <TextInput accessibilityLabel={label} value={form[key]} editable={!busy}
+              <AeroInput accessibilityLabel={label} value={form[key]} editable={!busy}
                 onChangeText={(value) => setForm((previous) => ({ ...previous, [key]: value }))}
                 maxLength={255} secureTextEntry={key === 'password'} autoCorrect={false}
                 autoCapitalize={key === 'firstName' || key === 'lastName' ? 'words' : 'none'}
@@ -312,12 +319,13 @@ function AccountEditor({ editor, token, onClose, onSaved }: {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.light.background },
+  empty: { padding: 16, gap: 10, alignItems: 'center' },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: {
     alignSelf: 'center', width: '100%', maxWidth: MaxContentWidth,
     ...TabCardInsets, gap: 16,
   },
-  filters: { backgroundColor: '#fff', borderRadius: 16, padding: 14, gap: 14, ...Shadows.card },
+  filters: { backgroundColor: Aero.surface, borderWidth: 1, borderColor: Aero.rim, borderRadius: 16, padding: 14, gap: 14, ...Shadows.card },
   toolbar: { gap: 14 },
   wideToolbar: { flexDirection: 'row', alignItems: 'center' },
   wideFilters: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24 },
@@ -326,19 +334,16 @@ const styles = StyleSheet.create({
     gap: 8, backgroundColor: Colors.light.backgroundElement,
   },
   wideSearch: { flex: 1 },
-  searchInput: { flex: 1, minHeight: 44, color: '#161616', fontSize: 15 },
+  searchInput: { flex: 1, minHeight: 44, color: Aero.ink, fontSize: 15 },
   createButton: { minHeight: 44, alignSelf: 'flex-start', paddingHorizontal: 16 },
   filterGroup: { gap: 6 },
-  label: { fontWeight: '600', color: '#161616' },
+  label: { fontWeight: '600', color: Aero.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   accounts: { gap: 10 },
   muted: { color: Colors.light.textSecondary, fontSize: 14 },
-  name: { color: '#161616', fontSize: 16, fontWeight: '700' },
-  role: { color: '#161616', fontSize: 14 },
-  status: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, fontSize: 13 },
-  active: { color: '#267345', backgroundColor: '#eaf6ee' },
-  blocked: { color: '#9a2828', backgroundColor: '#faeded' },
-  account: { padding: 14, gap: 8, borderRadius: 16, backgroundColor: '#fff', ...Shadows.card },
+  name: { color: Aero.ink, fontSize: 16, fontWeight: '700' },
+  role: { color: Aero.ink, fontSize: 14 },
+  account: { padding: 14, gap: 8, borderRadius: 16, backgroundColor: Aero.surface, borderWidth: 1, borderColor: Aero.rim, ...Shadows.card },
   wideAccount: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   tableHeading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 12 },
   identity: { flexGrow: 1, flexBasis: 0, minWidth: 0, gap: 3 },
@@ -348,9 +353,8 @@ const styles = StyleSheet.create({
   actionColumn: { width: 100 },
   pagination: { flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'center', paddingTop: 4 },
   loading: { marginTop: 16 },
-  empty: { padding: 16, gap: 10, alignItems: 'center', color: Colors.light.textSecondary, textAlign: 'center' },
   notice: { color: '#267345' },
   error: { color: '#a02125' },
   field: { gap: 4 },
-  input: { borderRadius: 10, paddingHorizontal: 12, minHeight: 40, color: '#161616', backgroundColor: '#f1f1f1' },
+  input: { ...AeroField, borderRadius: 10, paddingHorizontal: 12, minHeight: 40, },
 });
